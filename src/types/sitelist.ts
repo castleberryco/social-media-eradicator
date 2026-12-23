@@ -33,12 +33,17 @@ export type Site = {
 
 
 export type Inject = {
+	/** Mount the widget separately when the hidden elements are unsuitable hosts. */
+	selector?: string;
 	mode: 'firstChild' | 'lastChild' | 'before' | 'after' | 'overlay' | 'overlay-fixed'
 	overlayZIndex?: number;
 }
 
 export type Region = {
 	id: RegionId,
+	description?: string,
+	/** Set false when the same tiles should immediately reappear on the next page. */
+	linger?: boolean,
 	selectors: string[],
 	title: string,
 	type: 'hide' | 'remove' | 'dull',

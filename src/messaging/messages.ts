@@ -15,6 +15,7 @@ export type FromServiceWorkerMessage = SiteDetails | OptionsUpdated;
  */
 type SiteDetails = {
 	type: 'nfe#siteDetails',
+	blockedPath: string | null,
 	token: number,
 	siteId: SiteId,
 	regions: DesiredRegionState[],

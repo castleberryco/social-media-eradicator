@@ -146,14 +146,15 @@ function tryInject() {
 
 	for (const region of state.regions.values()) {
 		const injectConfig = region.config.inject;
-		if (injectConfig == null) continue;
+		if (injectConfig == null || state.hideQuotes || !isRegionBlockActive(region)) continue;
 
 		if (region.injectedElement != null && document.contains(region.injectedElement)) {
 			// Element already injected
 			continue;
 		}
 
-		for (const selector of region.config.selectors) {
+		const targets = injectConfig.selector ? [injectConfig.selector] : region.config.selectors;
+		for (const selector of targets) {
 			const el = document.querySelector(selector);
 			if (el == null) {
 				// Element not found
@@ -245,7 +246,7 @@ function startLinger() {
 	}
 
 	for (const region of state.regions.values()) {
-		if (region.enabled && region.active) {
+		if (region.enabled && region.active && region.config.linger !== false) {
 			region.lingerUntil = Date.now() + LINGER_MS;
 		}
 	}
@@ -337,7 +338,7 @@ const patchState = (regions: DesiredRegionState[]) => {
 			activeRegion.injectedElement = undefined;
 		}
 
-		if (activeRegion.injectedElement == null && activeRegion.config.inject != null && !state.hideQuotes) {
+		if (isActive && activeRegion.injectedElement == null && activeRegion.config.inject != null && !state.hideQuotes) {
 			setTimeout(tryInject, 1);
 		} else if (activeRegion.injectedElement != null) {
 			const el = activeRegion.injectedElement;
@@ -364,6 +365,12 @@ const isRegionBlockActive = (region: RegionState): boolean => {
 
 browser.runtime.onMessage.addListener(async (msg: FromServiceWorkerMessage) => {
 	if (msg.type == 'nfe#siteDetails' && msg.token === token) {
+		// A site can navigate again before the worker replies. Never redirect a later page.
+		if (msg.blockedPath === window.location.pathname && msg.blockedPath !== '/') {
+			state.ready = true;
+			window.location.replace('/');
+			return;
+		}
 		if (msg.snoozeUntil != null && msg.snoozeUntil > Date.now()) {
 			setSnoozeTimer(msg.snoozeUntil);
 		} else {

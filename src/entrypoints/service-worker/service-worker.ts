@@ -1,7 +1,8 @@
+import { blocksDestination } from '../../rules/controls';
 import { getBrowser, type MessageSender, type TabId } from '/lib/webextension';
 import type { Manifest, Path, PathList, Region, Site, SiteId, SiteList } from '/types/sitelist';
 import type { DesiredRegionState, RequestQuoteResponse, FromServiceWorkerMessage, ToServiceWorkerMessage } from '/messaging/messages';
-import { loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSiteListCached, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
+import { loadEnabledSites, loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSiteListCached, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
 import { originsForSite } from '/lib/util';
 import { BuiltinQuotes, type Quote } from '/quote';
 import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from '/storage/schema';
@@ -144,10 +145,11 @@ const setSiteTheme = async (siteId: SiteId, theme: Theme | null) => {
 }
 
 const requestSiteDetails = async (msg: { path: string, token: number }, sender: MessageSender) => {
-	const [siteList, snoozeUntil, hideQuotes] = await Promise.all([
+	const [siteList, snoozeUntil, hideQuotes, enabledSites] = await Promise.all([
 		loadSitelist(),
 		loadSnoozeUntil(),
 		loadHideQuotes(),
+		loadEnabledSites(),
 	]);
 
 	const isSnoozing = snoozeUntil != null && snoozeUntil > Date.now();
@@ -170,7 +172,7 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 				const enabledPath = isEnabledPath(site, region, msg.path);
 				const enabled = siteOptions.regionEnabledOverride[region.id] ?? region.default ?? true;
 
-				return { config: region, css, enabled: enabled && !isSnoozing, active: enabledPath };
+				return { config: region, css, enabled: enabled && !isSnoozing && enabledSites.includes(site.id), active: enabledPath };
 			});
 
 		const theme = siteOptions.theme ?? 'light';
@@ -179,6 +181,8 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 			type: 'nfe#siteDetails',
 			regions,
 			token: msg.token,
+			blockedPath: regions.some(region => region.enabled && region.active &&
+				blocksDestination(site.id, region.config.id, msg.path)) ? msg.path : null,
 			snoozeUntil: snoozeUntil ?? null,
 			siteId: site.id,
 			widgetStyle,

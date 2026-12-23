@@ -1,3 +1,4 @@
+import { applyControls } from '../rules/controls';
 import { generateId } from "../lib/generate-id";
 import { getBrowser } from "../lib/webextension";
 import type { Quote } from "../quote";
@@ -278,19 +279,20 @@ export const loadSitelist = async (forceReload: boolean = false, opts: StorageOp
 	}
 
 	if (siteListPromise == null) {
-		const siteListOverride = await loadSiteListOverride(opts);
-		const siteListCached = await loadSiteListCached(opts);
-
-		if (siteListOverride != null) {
-			siteListPromise = Promise.resolve(siteListOverride);
-		} else if (siteListCached != null) {
-			siteListPromise = Promise.resolve(siteListCached);
-		} else {
-			const browser = getBrowser();
-			const siteListUrl = browser.runtime.getURL('sitelist.json');
-			siteListPromise = fetch(siteListUrl).then(siteList => siteList.json());
-			saveSiteListCached(await siteListPromise);
-		}
+		siteListPromise = loadBaseSiteList(opts).then(applyControls);
 	}
-	return siteListPromise
+	return siteListPromise;
+}
+
+async function loadBaseSiteList(opts: StorageOpts): Promise<SiteList> {
+	const override = await loadSiteListOverride(opts);
+	if (override != null) return override;
+
+	const cached = await loadSiteListCached(opts);
+	if (cached != null) return cached;
+
+	const response = await fetch(getBrowser().runtime.getURL('sitelist.json'));
+	const bundled: SiteList = await response.json();
+	await saveSiteListCached(bundled);
+	return bundled;
 }

@@ -1,5 +1,5 @@
 import { createMemo, For, refresh, Show, type Accessor } from "solid-js";
-import type { RegionId, Site, SiteId } from "/types/sitelist";
+import type { Region, RegionId, Site, SiteId } from "/types/sitelist";
 import { loadRegionsForSite, setRegionEnabledForSite } from "/storage/storage";
 import { sendToServiceWorker } from "/messaging/messages";
 import { expect } from "/lib/util";
@@ -26,18 +26,28 @@ export const SiteConfigPanel = ({ site } : { site: Accessor<Site | null> }) => {
 		<ul>
 			<For each={expect(site()).regions}>
 				{region => <li>
-					<RegionToggleButton siteId={expect(site()).id} regionId={region.id} refetch={() => refresh(siteRegions)} value={() => isRegionActive(region.id)} label={region.title} />
+					<RegionToggleButton
+						siteId={expect(site()).id}
+						region={region}
+						refetch={() => refresh(siteRegions)}
+						value={() => isRegionActive(region.id)}
+					/>
 				</li>}
 			</For>
 		</ul>
 	</div>
 }
 
-const RegionToggleButton = ({siteId, regionId, label, value, refetch}: { siteId: SiteId, regionId: RegionId, label: string, value: Accessor<boolean | null>, refetch: () => void }) => {
+const RegionToggleButton = ({siteId, region, value, refetch}: {
+	siteId: SiteId;
+	region: Region;
+	value: Accessor<boolean | null>;
+	refetch: () => void;
+}) => {
 	const state = useOptionsPageState();
 
-	const toggle = async (e: { preventDefault: () => void }) => {
-		await setRegionEnabledForSite(siteId, regionId, !value());
+	const toggle = async () => {
+		await setRegionEnabledForSite(siteId, region.id, !value());
 
 		refetch();
 		await sendToServiceWorker({
@@ -45,12 +55,14 @@ const RegionToggleButton = ({siteId, regionId, label, value, refetch}: { siteId:
 		})
 	}
 
-	const id = () => `region-toggle-${regionId}`;
+	const id = () => `region-toggle-${region.id}`;
 
 	return <Show when={value() !== null}>
 		<label for={id()} class="region flex cross-center cursor-pointer hoverable px-4">
 			<input id={id()} type="checkbox" class="toggle" disabled={state.settingsLockedDown()} onClick={toggle} checked={expect(value())} />
-			<span class="flex-1 px-2 py-1">{ label }</span>
+			<span class="flex-1 px-2 py-1">{region.title}
+				<Show when={region.description}><small class="block">{region.description}</small></Show>
+			</span>
 		</label>
 	</Show>
 }
