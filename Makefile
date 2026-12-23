@@ -1,18 +1,15 @@
-.PHONY: all clean install dev package-source
+.PHONY: build release check clean install dev package-source
 
-# The current git tag is used as the version number
-GITTAG=$(shell git describe --always --tag)
+# Keep the existing make and make package-source entry points.
+build package-source: release
 
-build: install
-	rm -rf build
-	bun run src/dev/build.ts
-	mkdir -p dist
-	(cd build && zip -r ../dist/NewsFeedEradicator_$(GITTAG).zip .)
+release: check
+	bun run src/dev/release.ts
 
-# Firefox Add-on store requires source to be submitted as a zip, so this command builds that zip
-package-source:
-	mkdir -p dist
-	git archive --output=dist/NewsFeedEradicator_source_$(GITTAG).zip HEAD
+check:
+	bun install --frozen-lockfile
+	bun run tsc --noEmit
+	bun test ./src
 
 dev: install
 	bun run src/dev/build.ts --watch

@@ -1,6 +1,9 @@
 import packageJson from '../package.json';
 
-export default {
+export type BrowserTarget = 'chrome' | 'firefox' | 'safari';
+
+const worker = 'entrypoints/service-worker/service-worker.js';
+const common = {
 	"name": packageJson.title,
 	"version": packageJson.version,
 	"description": packageJson.description,
@@ -15,15 +18,9 @@ export default {
 		},
 		"default_title": packageJson.title
 	},
-	"background": {
-		"service_worker": "entrypoints/service-worker/service-worker.js",
-		"scripts": ["entrypoints/service-worker/service-worker.js"],
-		"type": "module"
-	},
 	"options_ui": {
 		"page": "entrypoints/options-page/index.html",
 		"open_in_tab": true,
-		"browser_style": false
 	},
 	"icons": {
 		"16": "assets/icon16.png",
@@ -38,12 +35,27 @@ export default {
 			"extension_ids": [],
 		}
 	],
-	"browser_specific_settings": {
-		"gecko": {
-			"id": "@news-feed-eradicator"
-		},
-		"gecko_android": {
-			"strict_min_version": "113.0"
-		}
+};
+
+export function manifestFor(target: BrowserTarget) {
+	if (target === 'chrome') {
+		return { ...common, background: { service_worker: worker, type: 'module' } };
 	}
+
+	const background = { persistent: false, scripts: [worker], type: 'module' };
+	if (target === 'safari') return { ...common, background };
+
+	return {
+		...common,
+		background,
+		options_ui: { ...common.options_ui, browser_style: false },
+		browser_specific_settings: {
+			gecko: {
+				// Keep this ID stable across signed releases of the fork.
+				id: 'social-media-eradicator@castleberryco',
+				strict_min_version: '140.0',
+				data_collection_permissions: { required: ['none'] },
+			},
+		},
+	};
 }
