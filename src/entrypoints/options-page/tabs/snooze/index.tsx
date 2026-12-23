@@ -30,11 +30,11 @@ export const SnoozeTabContent = () => {
 			<div class="p-4 space-y-4 overlay-container">
 				<ul class="space-y-2 z1 blur-disabled" aria-disabled={state.settingsLockedDown() ? "true" : "false"}>
 					<SnoozeModeOption mode="hold" title="Hold to snooze">
-						Requires you to hold the snooze button down for a while to start snoozing. The longer you hold, the longer the snooze.
+						Hold the button for five seconds to pause blocking for 30 seconds. Keep holding for a longer break, then release.
 					</SnoozeModeOption>
 
 					<SnoozeModeOption mode="instant" title="Instant snooze">
-						Not worried about your self-control? With this option you can just hit a button to start snoozing instantly.
+						Choose a duration in the header to pause blocking immediately.
 					</SnoozeModeOption>
 				</ul>
 				<LockedSettingsOverlay />

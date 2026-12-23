@@ -18,13 +18,10 @@ export const SiteConfigPanel = ({ site } : { site: Accessor<Site | null> }) => {
 		return r.regionEnabledOverride[regionId] ?? defaultValue;
 	}
 
-	return <div class="space-y-2 py-4">
-		<div class="px-4 flex space-x-2 cross-end">
-			<h3 class="font-lg flex-1 text-figure-500 font-bold">{expect(site()).title}</h3>
-			<a class="font-sm hover:underline" target="_blank" href={`https://${expect(site()?.hosts[0])}`}>Visit site</a>
-		</div>
-		<div class="px-4">
-			<h4 class="font flex-1 text-figure-500 font-bold">Hide regions:</h4>
+	return <div class="regions">
+		<div class="flex cross-center gap-2 px-4">
+			<h2 class="flex-1 font-sm font-bold">Hide on {expect(site()).title}</h2>
+			<a class="font-sm" target="_blank" rel="noopener noreferrer" href={`https://${expect(site()?.hosts[0])}`}>Visit site ↗</a>
 		</div>
 		<ul>
 			<For each={expect(site()).regions}>
@@ -51,7 +48,7 @@ const RegionToggleButton = ({siteId, regionId, label, value, refetch}: { siteId:
 	const id = () => `region-toggle-${regionId}`;
 
 	return <Show when={value() !== null}>
-		<label for={id()} class="flex cross-center cursor-pointer hoverable px-4">
+		<label for={id()} class="region flex cross-center cursor-pointer hoverable px-4">
 			<input id={id()} type="checkbox" class="toggle" disabled={state.settingsLockedDown()} onClick={toggle} checked={expect(value())} />
 			<span class="flex-1 px-2 py-1">{ label }</span>
 		</label>

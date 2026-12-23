@@ -1,0 +1,147 @@
+/* Keep settings colors separate from the injected quote widget. */
+:root {
+	color-scheme: light dark;
+	font: 15px/1.45 system-ui, sans-serif;
+	--surface: light-dark(#fff, #222624);
+	--theme-ground: light-dark(#f5f6f4, #161917);
+	--theme-figure: light-dark(#1c2521, #f3f6f4);
+	--theme-text-secondary: light-dark(#606a64, #afb9b3);
+	--theme-figure-500: var(--theme-text-secondary);
+	--theme-border: light-dark(#dfe4df, #393f3b);
+	--theme-accent: light-dark(#276b52, #90dcba);
+	--theme-accent-figure: var(--surface);
+	--theme-accent-a200: light-dark(#dfede6, #243e34);
+	--theme-accent-a500: light-dark(#c3e3d3, #365b4c);
+	--theme-default-hover-bg: light-dark(#f0f4f1, #2c332f);
+	--theme-tertiary-button-bg: var(--theme-ground);
+	--theme-tertiary-button-hover-bg: var(--theme-accent-a200);
+	--theme-shadow: 0 2px 8px #00000008;
+	--switch: light-dark(#328365, #419775);
+}
+body { margin: 0; color: var(--theme-figure); }
+body.font-md, p { font-size: 15px; }
+.font-sm { font-size: 14px; }
+.font-xs, small, footer { font-size: 13px; }
+button, .buttonlike, input, textarea { border-radius: 10px; }
+button.primary, button.secondary, button.tertiary, .buttonlike.tertiary { border-radius: 10px; }
+button.primary:hover { background: var(--theme-accent); filter: brightness(.93); }
+button:disabled, .toggle:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: -2px; }
+.card { background: var(--surface); border-radius: 14px; }
+.settings { width: min(960px, 92%); margin: auto; }
+header, .brand, nav button, .site-heading, .search, .site-row, .site-name, .hold-label {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+header, .site-heading { justify-content: space-between; flex-wrap: wrap; }
+header { padding: 26px 0; border-bottom: 1px solid var(--theme-border); }
+.brand { font-size: 19px; font-weight: 650; letter-spacing: -.6px; }
+.brand::before {
+	content: "";
+	width: 36px;
+	height: 36px;
+	background: url("../../branding/escape.svg") center/contain no-repeat;
+}
+.hold-button, .search {
+	background: var(--surface);
+	border: 1px solid var(--theme-border);
+	padding: 10px 16px;
+	color: var(--theme-text-secondary);
+	font-size: 14px;
+}
+.hold-button { isolation: isolate; overflow: hidden; touch-action: none; user-select: none; }
+.hold-button:hover { color: var(--theme-accent); }
+.hold-label::before { content: ""; width: 4px; height: 13px; border-inline: 2px solid; }
+.hold-button .overlay { background: var(--theme-accent-a200); }
+.durations { gap: 5px; flex-wrap: wrap; font-size: 14px; }
+.durations button { padding: 8px; font-size: inherit; }
+.workspace { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 5%; margin-top: 40px; }
+nav { align-self: start; position: sticky; top: 24px; }
+nav button { padding: 13px 16px; width: 100%; font-weight: 500; }
+nav button:hover, .site-name:hover { color: var(--theme-accent); }
+nav button[aria-current] { background: var(--theme-accent-a200); color: var(--theme-accent); font-weight: 600; }
+nav svg, .search svg {
+	width: 19px;
+	height: 19px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+h1 { font-size: 32px; letter-spacing: -1px; font-weight: 700; line-height: 1.2; }
+.site-heading p, small, footer, .inactive-note { color: var(--theme-text-secondary); }
+.site-heading p { margin-top: 5px; font-size: 14px; }
+.search { border-radius: 12px; gap: 8px; padding: 10px 12px; }
+.search:focus-within { border-color: var(--theme-accent); }
+.search input { color: var(--theme-figure); border: 0; background: none; width: 145px; outline: none; }
+.search input::placeholder { color: var(--theme-text-secondary); }
+.panel {
+	margin-top: 24px;
+	background: var(--surface);
+	border: 1px solid var(--theme-border);
+	border-radius: 18px;
+	box-shadow: var(--theme-shadow);
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.sites > li + li, .regions { border-top: 1px solid var(--theme-border); }
+.site-row { padding-right: 24px; }
+.site-name { flex: 1; padding: 15px 24px; gap: 22px; text-align: left; font-weight: 600; }
+.site-name small { display: block; font-weight: 400; }
+.chevron {
+	width: 8px;
+	height: 8px;
+	flex: none;
+	border-right: 2px solid;
+	border-bottom: 2px solid;
+	transform: rotate(-45deg);
+	color: var(--theme-text-secondary);
+}
+[aria-expanded="true"] .chevron { transform: rotate(45deg); }
+.regions { background: var(--theme-ground); padding: 16px 8px 8px 38px; }
+.regions ul { margin-top: 6px; }
+.region { min-height: 44px; font-size: 14px; }
+.region span { padding-left: 0; }
+.region input { order: 1; }
+.inactive-note { padding: 0 24px 12px; font-size: 13px; }
+input.toggle {
+	width: 42px;
+	height: 24px;
+	padding: 3px;
+	border: none;
+	margin: 0;
+	background: light-dark(#929d97,#646e68);
+}
+input.toggle::after, input.toggle:checked::after { width: 18px; height: 18px; border: 0; box-shadow: 0 1px 3px #0002; }
+input.toggle:checked { background: var(--switch); }
+input.toggle:checked::after { transform: translateX(18px); }
+input.toggle:focus:not(:focus-visible) { box-shadow: none; }
+input.toggle:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+.overlay-container:has(.blur-disabled[aria-disabled="true"]) { min-height: 160px; }
+.panel .overlay { padding: 12px; }
+footer { text-align: center; padding: 32px 0; line-height: 1.8; }
+pre { overflow: auto; }
+@media (max-width: 920px) {
+	.workspace { display: block; margin-top: 20px; }
+	nav { display: flex; position: static; overflow-x: auto; margin-bottom: 24px; }
+	nav button { justify-content: center; width: auto; flex: auto; padding: 10px; gap: 8px; }
+}
+@media (max-width: 600px) {
+	header { padding: 16px 0; }
+	.brand { font-size: 17px; }
+	nav button { flex-direction: column; font-size: 12px; padding: 8px 4px; }
+	.site-heading { align-items: stretch; flex-direction: column; }
+	.search input { flex: 1; }
+	.panel { margin-top: 16px; }
+	.site-row { padding-right: 16px; }
+	.site-name { padding: 14px 16px; gap: 14px; }
+	.regions { padding-inline: 0; }
+	.panel .flex:not(.region) { flex-wrap: wrap; }
+	.panel .p-8 { padding: 16px; }
+}
+@media (max-width: 480px) {
+	.durations > div { flex-basis: 100%; }
+	.durations button { flex: 1; padding-inline: 5px; }
+}

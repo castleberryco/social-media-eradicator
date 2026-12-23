@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import h from "@solidjs/h";
-import { Loading, Reveal, Show, type ParentComponent } from "solid-js";
+import { Loading, Reveal, Show, For } from "solid-js";
 
 import { OptionsPageState, OptionsPageStateContext, useOptionsPageState, type PageId } from "./state";
 import { Snooze } from "./snooze";
@@ -14,99 +14,70 @@ import { StyleTabContent } from "./tabs/style";
 import { versionText } from "/lib/util";
 import { Skeleton } from "/shared/components/skeleton";
 
-const PageTab: ParentComponent<{to: PageId}> = ({ to, children }) => {
+const pages = {
+	sites: { title: 'Websites', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3c-5 5-5 13 0 18 5-5 5-13 0-18' },
+	snooze: { title: 'Snooze', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2' },
+	quotes: { title: 'Quotes', icon: 'M4 6h6v7l-4 5H4l3-6H4z M14 6h6v7l-4 5h-2l3-6h-3z' },
+	style: { title: 'Appearance', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 3v18 M15 4v16 M18 6v12' },
+	about: { title: 'About', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 11v5 M12 8v.1' },
+	debug: { title: 'Debug', icon: 'M8 6l-6 6 6 6 M16 6l6 6-6 6' }
+};
+
+const Navigation = () => {
 	const state = useOptionsPageState();
-
-	const isActive = () => state.page.get() === to;
-	const classname = () => {
-		const active = state.page.get() === to ? '' : 'bg-darken-100 hover:bg-darken-50'
-		return `block py-2 px-4 ${active}`
-	};
-
-	return <li role="tab" aria-selected={isActive() ? 'true' : 'false'}><button class={classname()} onClick={() => state.page.set(to)}>{children}</button></li>;
-}
-
-const PageTabs = () => {
-	const state = useOptionsPageState();
-
-	return <ul role="tablist" class="">
-		<PageTab to="sites">Sites</PageTab>
-		<PageTab to="snooze">Snooze</PageTab>
-		<PageTab to="quotes">Quotes</PageTab>
-		<PageTab to="style">Style</PageTab>
-		<PageTab to="about">About</PageTab>
-		<Show when={state.page.get() === 'debug'}>
-			<PageTab to="debug">Debug</PageTab>
-		</Show>
-	</ul>;
-}
+	return <nav aria-label="Settings">
+		<For each={Object.keys(pages) as PageId[]}>
+			{id => <Show when={id !== 'debug' || state.page.get() === id}>
+				<button aria-current={state.page.get() === id ? 'page' : undefined} onClick={() => state.page.set(id)}>
+					<svg aria-hidden="true" viewBox="0 0 24 24"><path d={pages[id].icon} /></svg>
+					{pages[id].title}
+				</button>
+			</Show>}
+		</For>
+	</nav>
+};
 
 const OptionsPage = () => {
 	const state = new OptionsPageState();
-
-	return <div class="flex axis-center text-figure">
-		<div class="w-full mw-lg space-y-8 py-4">
-			<h1 class="text-center font-3xl text-secondary">Social Media Eradicator</h1>
-
-			<OptionsPageStateContext value={state}>
-				<Loading fallback={<Skeleton width="300px" height="85px" />}>
-					<Snooze />
-				</Loading>
-
-				<Undo />
-
-				<Loading>
-					<Show when={!state.allSitePermissionsValid()}>
-						<div class="flex p-4 card shadow primary outlined gap-2 cross-center">
-							<div>⚠️</div>
-							<p class="flex-1 flex cross-center">Some enabled sites need more permissions to work correctly.</p>
-							<button class="primary" onClick={() => state.fixPermissions()}>Fix permissions</button>
-						</div>
-					</Show>
-				</Loading>
-
-				<Loading fallback={<Skeleton width="100%" height="400px" />}>
-					<nfe-tabs>
-						<PageTabs />
-						<div role="tabpanel" class="shadow">
-							<Show when={state.page.get() === 'sites'}>
-								<SitesTabContent />
-							</Show>
-
-							<Show when={state.page.get() === 'snooze'}>
-								<SnoozeTabContent />
-							</Show>
-
-							<Show when={state.page.get() === 'quotes'}>
-								<QuotesTabContent />
-							</Show>
-
-							<Show when={state.page.get() === 'style'}>
-								<StyleTabContent />
-							</Show>
-
-							<Show when={state.page.get() === 'about'}>
-								<AboutTabContent />
-							</Show>
-
-							<Show when={state.page.get() === 'debug'}>
-								<DebugTabContent />
-							</Show>
-						</div>
-					</nfe-tabs>
-				</Loading>
-
-				<footer class="text-center space-y-4">
-					<div>
-						Based on News Feed Eradicator by <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
+	return <OptionsPageStateContext value={state}>
+		<div class="settings">
+			<header>
+				<div class="brand">Social Media Eradicator</div>
+				<Loading fallback={<Skeleton width="160px" height="42px" />}><Snooze /></Loading>
+			</header>
+			<Undo />
+			<Loading>
+				<Show when={!state.allSitePermissionsValid()}>
+					<div role="alert" class="flex p-4 card gap-2 cross-center">
+						<p class="flex-1">Some sites need permission before blocking can start.</p>
+						<button class="primary" onClick={() => state.fixPermissions()}>Fix permissions</button>
 					</div>
-					<Loading>
-						<div class="text-secondary font-xs">{versionText(state.siteList())}</div>
+				</Show>
+			</Loading>
+			<div class="workspace">
+				<Navigation />
+				<main>
+					<Loading fallback={<Skeleton width="100%" height="400px" />}>
+						<Show when={state.page.get() === 'sites'}><SitesTabContent /></Show>
+						<Show when={state.page.get() !== 'sites'}>
+							<h1>{pages[state.page.get()].title}</h1>
+							<div class="panel">
+								<Show when={state.page.get() === 'snooze'}><SnoozeTabContent /></Show>
+								<Show when={state.page.get() === 'quotes'}><QuotesTabContent /></Show>
+								<Show when={state.page.get() === 'style'}><StyleTabContent /></Show>
+								<Show when={state.page.get() === 'about'}><AboutTabContent /></Show>
+								<Show when={state.page.get() === 'debug'}><DebugTabContent /></Show>
+							</div>
+						</Show>
 					</Loading>
-				</footer>
-			</OptionsPageStateContext>
+					<footer>
+						Based on News Feed Eradicator by <a href="https://west.io/">Jordan West</a> and <a href="https://github.com/jordwest/news-feed-eradicator/graphs/contributors">contributors</a>
+						<Loading><div>{versionText(state.siteList())}</div></Loading>
+					</footer>
+				</main>
+			</div>
 		</div>
-	</div>
-}
+	</OptionsPageStateContext>
+};
 
 render(h(OptionsPage), document.querySelector("#root")!);

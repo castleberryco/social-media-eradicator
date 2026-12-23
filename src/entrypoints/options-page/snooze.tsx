@@ -35,11 +35,11 @@ export const HoldSnoozeButton = () => {
 		return { secondsEarned: 30 + (55 * 5) + Math.round((holdTime - 60) * 20), pendingProgress: 1 };
 	});
 
-	const buttonDown = (e: { button: number, preventDefault: () => void }) => {
+	const buttonDown = () => {
 		setButtonHeldSince(state.clock.get());
 	};
 
-	const buttonUp = async (e: { button: number }) => {
+	const buttonUp = async () => {
 		const { secondsEarned } = snoozePendingInfo() ?? {};
 		// Clear first so repeated events (e.g. pointerup then pointerleave) don't snooze twice
 		setButtonHeldSince(null);
@@ -50,7 +50,7 @@ export const HoldSnoozeButton = () => {
 
 	const snoozeButtonLabel = () => {
 		const { secondsEarned } = snoozePendingInfo() ?? {};
-		if (secondsEarned == null) return 'Press and hold to snooze';
+		if (secondsEarned == null) return 'Hold to snooze';
 		if (secondsEarned === 0) return 'Keep holding...';
 
 		return `Snooze for ${displayDuration(secondsEarned * 1000)}`;
@@ -64,16 +64,26 @@ export const HoldSnoozeButton = () => {
 
 	return (
 		<button
-				class="primary font-lg p-8 overlay-container isolate"
-				style="width: 300px; touch-action: none; user-select: none"
-				onPointerDown={buttonDown}
+				class="hold-button overlay-container isolate"
+				style="touch-action: none; user-select: none"
+				onKeyDown={e => {
+					if (e.key === ' ' || e.key === 'Enter') {
+						e.preventDefault();
+						if (!e.repeat) buttonDown();
+					}
+				}}
+				onKeyUp={e => {
+					if (e.key === ' ' || e.key === 'Enter') buttonUp();
+				}}
+				onBlur={() => setButtonHeldSince(null)}
+				onPointerDown={e => { if (e.button === 0) buttonDown(); }}
 				onPointerUp={buttonUp}
 				onPointerCancel={buttonUp}
 				onContextMenu={e => e.preventDefault()}
 				onPointerLeave={buttonUp}
 			>
 				<div class="z1 overlay bg-accent transform-origin-left" style={`transform: ${snoozeButtonTransform()}`} />
-			<div class="z2 position-relative">
+			<div class="hold-label z2 position-relative">
 				{snoozeButtonLabel()}
 			</div>
 		</button>
@@ -91,7 +101,7 @@ const InstantSnoozeButton: ParentComponent<{ ms: number, primary?: boolean }> = 
 }
 
 const InstantSnoozeButtons = () => {
-		return <div class="flex gap-2 cross-center card outlined shadow p-4">
+		return <div class="durations flex cross-center">
 			<div class="text-secondary">Snooze for</div>
 			<InstantSnoozeButton ms={MINUTE}>1m</InstantSnoozeButton>
 			<InstantSnoozeButton ms={2 * MINUTE}>2m</InstantSnoozeButton>
@@ -126,10 +136,10 @@ export const Snooze = () => {
 		<Show when={isSnoozing()}>
 			<div class="flex cross-center p-4 card secondary outlined shadow">
 				<div class="flex-1">
-					💤 Snoozing for {displayDuration((state.snoozeState()! - state.clock.get()))}. Scroll your life away!
+					Paused for {displayDuration(state.snoozeRemaining())}
 				</div>
 				<button class="secondary" onClick={() => state.cancelSnooze()}>
-					Cancel snooze
+					Resume
 				</button>
 			</div>
 		</Show>
