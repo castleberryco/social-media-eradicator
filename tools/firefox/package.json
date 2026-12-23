@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "dependencies": { "web-ext": "10.10.0" }
+}

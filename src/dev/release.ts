@@ -5,6 +5,7 @@ import { version } from '../../package.json';
 import { manifestFor } from '../manifest';
 import { buildExtension, fetchSiteList } from './build';
 import { buildUserscript } from './userscript';
+import { checksums, firefoxPackages } from './firefox-packages';
 
 const scriptName = 'Social-Media-Eradicator.user.js';
 const output = resolve('dist', version);
@@ -72,6 +73,8 @@ async function release() {
 			await archive(extension, resolve(packages, `${target}-${version}${suffix}.zip`));
 		}
 		await verifyFirefox(stage, packages);
+		const firefox = firefoxPackages(packages, version);
+		await Bun.write(firefox.receipt, JSON.stringify(await checksums(firefox), null, 2));
 		await Bun.write(resolve(packages, scriptName), script);
 
 		// Refresh local installs only after all packages pass their integrity checks.
