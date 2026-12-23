@@ -1,8 +1,8 @@
-import { createMemo, refresh, Show, type Accessor } from "solid-js"
+import { createMemo, createSignal, refresh, Show, type Accessor } from "solid-js"
 import { type RequestQuoteResponse, sendToServiceWorker } from "../messaging/messages"
 import type { Theme } from "../storage/schema";
 import type { SiteId } from "../types/sitelist";
-import { createSignal } from "solid-js";
+import escapeLogo from "../branding/escape.svg?raw";
 import { loadHideWidgetToolbar, saveHideWidgetToolbar } from "/storage/storage";
 
 const quote = createMemo(async () => {
@@ -54,50 +54,45 @@ export const QuoteWidget = ({ siteId, theme, widgetStyle }: { siteId: SiteId | n
 
 	const openOptionsPage = () => sendToServiceWorker({ type: 'openOptionsPage' })
 
-	return <aside class="space-y-2">
-		<Show when={quote()}>
-			<div class={`${widgetStyle() === 'contained' ? 'bg-widget-ground b-1 shadow rounded' : ''} font-md`}>
-				<div class="w-full position-relative">
-					<Show when={collapsed()}>
-						<div class="p-2 flex w-full axis-end position-absolute lr-0 pointer-events-none">
-							<button class="tertiary px-2 pointer-events-all" aria-label="Show Social Media Eradicator toolbar" onClick={() => setCollapsed(false)}>︙</button>
-						</div>
+	return <aside class="forest" data-theme={theme()} data-style={widgetStyle()} aria-label="Social Media Eradicator">
+		<Show when={quote()} fallback={<button onClick={openOptionsPage}>Choose quotes in settings</button>}>
+			<button class="forest-menu" aria-label="Quote controls" aria-expanded={collapsed() ? 'false' : 'true'}
+				onClick={() => setCollapsed(!collapsed())}>
+				<svg width="18" height="6" viewBox="0 0 18 6" fill="currentColor" aria-hidden="true">
+					<circle cx="2" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="16" cy="3" r="1.8"/>
+				</svg>
+			</button>
+			<figure aria-live="polite" aria-atomic="true">
+				<blockquote dir="auto">{quote()?.text}</blockquote>
+				<figcaption dir="auto">{quote()?.author}</figcaption>
+			</figure>
+			<Show when={!collapsed()}>
+				<div class="forest-controls">
+					<button onClick={nextQuote}>Next quote →</button>
+					<label>
+						<input type="checkbox" checked={enabled()} onChange={e => setQuoteEnabled(e.currentTarget.checked)} />
+						Show again
+					</label>
+					<Show when={siteId != null}>
+						<button onClick={e => toggleTheme(e, siteId!, theme() ?? 'light')}>
+							{theme() === 'dark' ? 'Light mode' : 'Dark mode'}
+						</button>
 					</Show>
-					<Show when={!collapsed()}>
-						<div class="p-2 bg-darken-100 space-x-4 flex w-full cross-center">
-							<Show when={siteId != null}>
-								<label for="theme-toggle" class="cursor-pointer text-primary gap-1 flex cross-center">
-									<span aria-label="Light mode">☀️</span>
-									<input id="theme-toggle" type="checkbox" checked={theme() === 'dark'} class="toggle" onInput={e => toggleTheme(e, siteId!, theme() ?? 'light')} />
-									<span aria-label="Dark mode">🌙</span>
-								</label>
-							</Show>
-							<div class="flex-1" />
-							<button class="primary px-2 font-sm" onClick={() => setCollapsed(true)}>Hide toolbars</button>
-						</div>
-					</Show>
+					<button onClick={openOptionsPage}>Settings</button>
 				</div>
-				<div class={`p-4 space-y-2 ${collapsed() ? 'pr-8' : ''}`}>
-					<blockquote class="quote-text quote-border-left p-2 text-primary">{quote()?.text}</blockquote>
-					<figcaption class="text-secondary">{quote()?.author}</figcaption>
-				</div>
-				<Show when={!collapsed()}>
-					<div class="p-2 bg-darken-100 shadow space-x-4 flex w-full">
-						<div class="space-x-2 flex-1 flex">
-							<button class="tertiary text-primary font-sm" onClick={nextQuote}>Next quote &gt;</button>
-							<label for="quote-toggle" class="cursor-pointer hoverable flex cross-center p-2 text-secondary rounded font-sm gap-1">
-								<input id="quote-toggle" type="checkbox" class="checkbox" checked={enabled()} onChange={e => setQuoteEnabled(e.currentTarget.checked)} />
-								<span>Show this quote in future</span>
-							</label>
-							<div class="flex-1" />
-							<button class="tertiary font-sm" onClick={openOptionsPage}>More options...</button>
-						</div>
-					</div>
-				</Show>
-		</div>
+			</Show>
+			<div class="forest-scene">
+				<svg viewBox="0 0 600 82" preserveAspectRatio="none" aria-hidden="true">
+					<path fill="#7fb59b" opacity=".36" d="M0 48 Q75 4 142 24 T260 50 Q330 49 390 21 T515 23 L600 50V82H0Z"/>
+					<path fill="#509677" opacity=".6" d="M0 19 Q64 24 148 54 T327 48 T498 37 L600 60V82H0Z"/>
+					<path fill="#328365" d="M0 53 Q62 36 160 64 T375 60 Q457 45 523 26 T600 10V82H0Z"/>
+					<path fill="#18533f" d="M280 82 Q366 51 464 54 T600 23V82Z"/>
+				</svg>
+				<button class="forest-logo" aria-label="Open Social Media Eradicator settings"
+					title="Social Media Eradicator settings" onClick={openOptionsPage}>
+					<span style={{ 'mask-image': `url("data:image/svg+xml,${encodeURIComponent(escapeLogo)}")` }} />
+				</button>
+			</div>
 		</Show>
-		<footer class="flex axis-center">
-				<button class="font-xs tertiary bg-transparent text-subtle text-shadow" onClick={openOptionsPage}>Social Media Eradicator</button>
-		</footer>
 	</aside>
 }

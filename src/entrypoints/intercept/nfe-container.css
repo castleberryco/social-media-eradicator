@@ -1,7 +1,107 @@
 #nfe-container {
-	font-size: 18px;
 	pointer-events: all;
 	padding: 16px;
 	overflow: hidden;
-	font-family: sans-serif;
+	container-type: inline-size;
+	contain-intrinsic-inline-size: 600px;
+	font: 400 14px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+	text-align: left;
+	letter-spacing: normal;
+	white-space: normal;
+}
+
+.forest {
+	--ink: #172820;
+	--muted: #50685c;
+	--sky: linear-gradient(165deg, white, #e2f1e9);
+	--focus: #246b51;
+	--inset: clamp(16px, 5cqi, 28px);
+	position: relative;
+	max-width: 600px;
+	margin: 0 auto;
+	border-radius: 18px;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	color: var(--ink);
+	background: var(--sky);
+}
+
+.forest[data-theme="dark"] {
+	--ink: #f2f6f4;
+	--muted: #b0c2ba;
+	--sky: linear-gradient(165deg, #19221f, #1b3933);
+	--focus: #78d3a9;
+}
+
+.forest[data-style="transparent"] { background: transparent; }
+.forest figure { padding: var(--inset) 50px 0 var(--inset); }
+.forest blockquote {
+	max-width: 29ch;
+	font-size: clamp(19px, 4.6cqi, 26px);
+	font-weight: 500;
+	line-height: 1.27;
+	letter-spacing: -.02em;
+	white-space: pre-wrap;
+	text-wrap: balance;
+}
+
+.forest figcaption {
+	margin-top: 13px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--muted);
+}
+
+.forest button, .forest label {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 6px 10px;
+	color: inherit;
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.forest button:hover, .forest label:hover {
+	background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.forest :focus-visible { outline: 2px solid var(--focus); }
+.forest .forest-menu {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	color: var(--muted);
+}
+
+.forest-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 16px var(--inset) 0;
+	padding-top: 8px;
+	border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.forest-controls input { margin: 0; accent-color: #328365; }
+.forest-scene { position: relative; height: clamp(65px, 15cqi, 82px); }
+.forest-scene svg { display: block; width: 100%; height: 100%; }
+.forest .forest-logo {
+	position: absolute;
+	bottom: 8px;
+	right: 10px;
+	padding: 10px;
+	color: white;
+	--focus: white;
+}
+
+.forest-logo span {
+	width: 24px;
+	height: 24px;
+	background: currentColor;
+	mask-size: contain;
 }

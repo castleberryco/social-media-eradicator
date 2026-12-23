@@ -133,6 +133,7 @@ const requestQuote = async () => {
 				.map(q => ({ quoteListId: list.id, quote: q }))
 		}).flat();
 
+	if (activeQuotes.length === 0) return null;
 	const idx = Math.floor(Math.random() * activeQuotes.length);
 	const quote = activeQuotes[idx]!;
 	const response: RequestQuoteResponse = { quoteListId: quote.quoteListId, ...quote.quote };
