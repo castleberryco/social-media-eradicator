@@ -1,3 +1,5 @@
+import type { SettingsLock } from "./blocking-settings";
+import type { Access } from "../lib/access";
 import type { RegionId, SiteId, SiteList } from "../types/sitelist";
 import type { Quote, QuoteV1 } from "../quote";
 
@@ -5,17 +7,14 @@ export const CURRENT_STORAGE_SCHEMA_VERSION = 2;
 
 export type QuoteListId = ('builtin' | string) & { __quoteListId: never };
 
-export type SnoozeMode = 'instant' | 'hold';
-
 export type StorageLocalV2 = {
 	version: 2;
 	hideQuotes?: boolean;
 	hideWidgetToolbar?: boolean;
-	snoozeMode?: SnoozeMode;
-	settingsLocked?: boolean;
+	access?: Access | null;
+	settingsLock?: SettingsLock;
 	enabledSites?: SiteId[];
 	siteConfig?: Record<SiteId, SiteConfig>;
-	snoozeUntil?: number;
 	quoteLists?: QuoteList[];
 	widgetStyle?: 'contained' | 'transparent';
 	regionHideStyle?: 'blur' | 'hidden';

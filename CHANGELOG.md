@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## 3.2.0 — Social Media Eradicator — 2026-12-23
+
+- Redesign quote cards with a forest landscape, light and dark themes, and compact controls.
+- Replace global snooze with five minutes of access to one feature after an intention, a transcription challenge and a two-minute wait.
+- Require a 24-hour wait and manual confirmation before reducing blocking settings. Settings stay editable until manually locked.
+- On first use, unblock Facebook Groups feed and block Instagram Explore suggestions. Later changes are preserved.
+- Add release packaging, Firefox source rebuild checks and unlisted Firefox submission tooling.
+
 ## [3.1.0] - 2026-12-16
 
 - Delay showing the feed when navigating to another page, resolves issues with eg. YouTube flashing content

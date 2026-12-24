@@ -1,35 +1,30 @@
-import { Show } from "solid-js";
-import { useOptionsPageState } from "./state"
+import { createMemo, Show } from 'solid-js';
+import { updateSettingsLock } from '../../storage/storage';
+import { useOptionsPageState } from './state';
 
-export const LockedSettingsOverlay = () => {
+export const SettingsLock = () => {
 	const state = useOptionsPageState();
-
-	return <Show when={state.settingsLockedDown()}>
-		<div class="overlay flex cross-center axis-center">
-			<div class="card shadow rounded p-4 text-center flex flex-col gap-2">
-				<h3 class="font-xl">
-					Settings locked
-				</h3>
-				<p class="text-secondary">
-					Start snoozing, then select Unlock settings.
-				</p>
-			</div>
-		</div>
-	</Show>
-}
-
-export const SettingsLockFooter	= () => {
-	const state = useOptionsPageState();
-
-	return <div class="p-2 bg-darken-100 flex gap-4 cross-center axis-end">
-		<Show when={!state.settingsLockedDown()}>
-			<label class="text-secondary font-xs">Lock changes until you snooze.</label>
-			<button class="primary font-sm" onClick={() => state.setSettingsLocked(true)}>Lock settings</button>
+	const deadline = createMemo(() => {
+		const lock = state.settingsLock();
+		return typeof lock === 'object' ? lock.availableAt : null;
+	});
+	const ready = () => state.clock.get() >= (deadline() ?? Infinity);
+	return <>
+		<Show when={state.settingsLock() === 'locked'}>
+			<small>Settings locked</small>
+			<button class="tertiary" onClick={() => updateSettingsLock('request')}>Request unlock in 24 hours</button>
 		</Show>
-		<Show when={state.settingsLockedDown()}>
-			<button class="secondary font-sm" disabled={!state.canUnlockSettings()} onClick={() => state.setSettingsLocked(false)}>
-				Unlock settings
-			</button>
+		<Show when={deadline() != null}>
+			<small role="status">{ready() ? 'Ready to unlock' : 'Unlock available ' +
+				new Date(deadline()!).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })}</small>
+			<Show when={ready()}>
+				<button class="primary" onClick={() => updateSettingsLock('confirm')}>Unlock settings</button>
+			</Show>
+			<button class="tertiary" onClick={() => updateSettingsLock('cancel')}>Cancel request</button>
 		</Show>
-	</div>
-}
+		<Show when={state.settingsLock() === 'unlocked'}>
+			<small role="status">Settings unlocked</small>
+			<button class="primary" onClick={() => updateSettingsLock('lock')}>Lock settings</button>
+		</Show>
+	</>;
+};

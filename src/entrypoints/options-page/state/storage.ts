@@ -1,14 +1,12 @@
-import { loadSnoozeMode, loadRegionHideStyle, loadWidgetStyle, saveRegionHideStyle, saveWidgetStyle, loadSettingsLocked, saveSettingsLocked, loadHideQuotes, saveHideQuotes, saveNewQuoteList, saveSnoozeMode } from "/storage/storage";
-import type { StorageLocalV2, QuoteListId, SnoozeMode } from "/storage/schema";
+import { loadRegionHideStyle, loadWidgetStyle, saveRegionHideStyle, saveWidgetStyle, loadHideQuotes, saveHideQuotes, saveNewQuoteList } from "/storage/storage";
+import type { StorageLocalV2, QuoteListId } from "/storage/schema";
 import { sendToServiceWorker } from "/messaging/messages";
 import { createMemo, refresh } from "solid-js";
 
 export class StorageState {
 	widgetStyle = createMemo(loadWidgetStyle);
 	regionHideStyle = createMemo(loadRegionHideStyle);
-	settingsLocked = createMemo(() => loadSettingsLocked({ useServiceWorker: true }));
 	hideQuotes = createMemo(loadHideQuotes);
-	snoozeMode = createMemo(() => loadSnoozeMode({ useServiceWorker: true }));
 
 	async setWidgetStyle(style: StorageLocalV2['widgetStyle']) {
 		await saveWidgetStyle(style)
@@ -28,22 +26,12 @@ export class StorageState {
 		})
 	}
 
-	async setSettingsLocked(locked: boolean) {
-		await saveSettingsLocked(locked);
-		await refresh(this.settingsLocked);
-	}
-
 	async setHideQuotes(hideQuotes: boolean) {
 		await saveHideQuotes(hideQuotes);
 		refresh(this.hideQuotes);
 		sendToServiceWorker({
 			type: 'notifyOptionsUpdated',
 		})
-	}
-
-	async saveSnoozeMode(mode: SnoozeMode) {
-		await saveSnoozeMode(mode);
-		refresh(this.snoozeMode);
 	}
 
 	async newQuoteList(): Promise<QuoteListId> {

@@ -14,7 +14,7 @@ only its own selectors on its listed paths. Instagram Explore hides media
 tiles on the landing page without redirecting or hiding search. Its styles
 stop when leaving Explore so profile grids remain usable.
 
-The worker checks the site switch, region preferences, snooze, and pathname.
+The worker checks the site switch, region preferences, temporary access for a single region, and pathname.
 The content script sends blocked visits to the same site's homepage using
 `location.replace`, so Back won't reopen the blocked page. It checks the current
 pathname again before redirecting. An embedded video or a link on another
@@ -30,3 +30,26 @@ page may use different markup and need its own selector.
 5. Check messages, profiles, Marketplace, search, and ordinary YouTube videos.
    If a shortcut is still visible, record the page and the link destination
    before editing the selectors.
+
+## Intentional access
+
+In the extension settings, Access replaces global snooze. Choose one blocked
+feature, write an intention (20 characters minimum), type the 100-character
+code and start the two-minute wait. Confirm to begin five minutes of access.
+Cancel or reload to discard the challenge. End access restores blocking early.
+
+Only the site ID, region ID and expiry are saved for temporary access. The
+worker checks those values whenever it evaluates a page, including direct
+links. The content script requests fresh rules when the deadline passes.
+Old snooze preferences and deadlines no longer pause blocking.
+
+Changing a switch in Websites changes the saved preference until you switch
+it back. Blocking settings start locked. Adding protection is immediate.
+Request an unlock and return 24 hours later to select Unlock settings.
+The request survives restarts and can be canceled. No switch changes
+automatically. Once unlocked, settings stay editable until you select
+Lock settings. Temporary Access is independent of this delay.
+
+On first use of this version the extension unblocks Facebook Groups feed
+and blocks Instagram Explore suggestions. It preserves your other choices
+and any subsequent changes. Browser permissions remain under your control.

@@ -1,8 +1,8 @@
 import { createContext, useContext, createMemo, refresh } from "solid-js";
-import type { QuoteList, QuoteListId, SnoozeMode } from "../../storage/schema";
+import type { QuoteList, QuoteListId } from "../../storage/schema";
 import { expect, originsForSite } from "../../lib/util";
 import type { SiteId, SiteList } from "../../types/sitelist";
-import { loadEnabledSites, loadQuoteLists, loadSitelist, loadSnoozeMode, loadSiteListOverride, loadSnoozeUntil, loadSiteListCached } from "../../storage/storage";
+import { loadSettingsLock, updateSettingsLock, loadEnabledSites, loadQuoteLists, loadSitelist, loadSiteListOverride, loadAccess, loadSiteListCached } from "../../storage/storage";
 import type { Quote } from "../../quote";
 import { getBrowser, type Permissions } from "../../lib/webextension";
 import { resourceObjReconciled, signalObj, type SignalObj } from "/lib/solid-util";
@@ -36,7 +36,7 @@ type SiteState = {
 	permissionsEnabled: boolean,
 };
 
-export type PageId = 'sites' | 'snooze' | 'quotes' | 'style' | 'about' | 'debug';
+export type PageId = 'sites' | 'access' | 'quotes' | 'style' | 'about' | 'debug';
 
 const browser = getBrowser();
 
@@ -52,7 +52,11 @@ export class OptionsPageState {
 
 	siteListOverride = createMemo(() => loadSiteListOverride({ useServiceWorker: true }));
 	siteListCached = createMemo(() => loadSiteListCached({ useServiceWorker: true }));
-	snoozeState = createMemo(async () => loadSnoozeUntil({ useServiceWorker: true }));
+	access = createMemo(loadAccess);
+	activeAccess = createMemo(() => {
+		const access = this.access();
+		return access && access.until > this.clock.get() ? access : null;
+	});
 	enabledSites = createMemo(() => loadEnabledSites({ useServiceWorker: true }));
 	permissions = createMemo(() => browser.permissions.getAll());
 	enabledScripts = createMemo(async () => {
@@ -69,12 +73,12 @@ export class OptionsPageState {
 	isSmallScreen = createMediaQuery('(max-width: 600px)');
 
 	constructor() {
-		// Clock is only used for animating and updating displayed times
-		const updateClock = () => {
-			this.clock.set(Date.now());
-			requestAnimationFrame(updateClock);
-		};
-		requestAnimationFrame(updateClock);
+		setInterval(() => this.clock.set(Date.now()), 250);
+		browser.storage.onChanged.addListener((changes, area) => {
+			if (area !== 'local') return;
+			if ('access' in changes) refresh(this.access);
+			if ('settingsLock' in changes) refresh(this.settingsLock);
+		});
 	}
 
 	async reloadSiteList() {
@@ -172,46 +176,24 @@ export class OptionsPageState {
 		this.requestPermissions({ origins, permissions: [] });
 	}
 
-	async startSnooze(durationMs: number) {
-		await browser.runtime.sendMessage({
-			type: 'snooze',
-			until: this.clock.get() + durationMs,
-		})
+	settingsLock = createMemo(loadSettingsLock);
 
-		refresh(this.snoozeState);
-	}
-
-	async cancelSnooze() {
-		await browser.runtime.sendMessage({
-			type: 'snooze',
-			until: this.clock.get(),
-		})
-		refresh(this.snoozeState);
-	}
-
-	snoozeRemaining() {
-		const snooze = this.snoozeState();
-		if (snooze == null) return 0;
-		return Math.max(0, snooze - this.clock.get());
-	}
-
-	async setSettingsLocked(locked: boolean) {
-		if (locked) {
-			this.selectedSiteId.set(null);
+	// Never queue a switch change. The user must choose it after unlocking.
+	async canReduceBlocking() {
+		const lock = await loadSettingsLock();
+		if (lock === 'unlocked') return true;
+		if (lock === 'locked') {
+			if (window.confirm('Settings are locked. Request an unlock in 24 hours? This switch will stay unchanged.')) {
+				await updateSettingsLock('request');
+			}
+		} else {
+			window.alert(Date.now() >= lock.availableAt
+				? 'Select Unlock settings at the top of the page before making this change.'
+				: 'Settings stay locked until ' + new Date(lock.availableAt).toLocaleString() + '.');
 		}
-		await this.storage.setSettingsLocked(locked);
+		return false;
 	}
 
-	/**
- * Returns true if the user is not currently allowed to change settings (eg not currently snoozing)
- */
-	settingsLockedDown() {
-		return this.storage.settingsLocked() ?? false;
-	}
-
-	canUnlockSettings() {
-		return this.snoozeRemaining() > 0;
-	}
 }
 
 export const OptionsPageStateContext = createContext<OptionsPageState>();

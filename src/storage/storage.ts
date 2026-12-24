@@ -1,9 +1,10 @@
+import { changeLock, initializeBlockingSettings, type LockAction, type SettingsLock } from './blocking-settings';
 import { applyControls } from '../rules/controls';
 import { generateId } from "../lib/generate-id";
 import { getBrowser } from "../lib/webextension";
 import type { Quote } from "../quote";
 import type { RegionId, SiteId, SiteList } from "../types/sitelist";
-import { type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID, type SnoozeMode } from "./schema";
+import { type StorageLocal, type StorageLocalV2, CURRENT_STORAGE_SCHEMA_VERSION, type SiteConfig, type Theme, defaultQuoteLists, type QuoteListId, type QuoteList, BUILTIN_QUOTE_LIST_ID } from "./schema";
 import { sendToServiceWorker } from "/messaging/messages";
 
 const ensureMigrated = async (): Promise<void> => {
@@ -19,18 +20,15 @@ const ensureMigrated = async (): Promise<void> => {
 		await browser.storage.sync.clear();
 	}
 
-	if (storageLocal?.version == null) {
-		// Nothing stored, nothing to migrate
-		await browser.storage.local.set({ 'version': CURRENT_STORAGE_SCHEMA_VERSION });
-		return;
+	if (storageLocal?.version != null && storageLocal.version !== CURRENT_STORAGE_SCHEMA_VERSION) {
+		throw new Error('Unknown storage version: ' + storageLocal.version);
 	}
-
-	if (storageLocal.version === 2) {
-		return;
+	if (storageLocal?.settingsLock == null) {
+		await browser.storage.local.set({
+			version: CURRENT_STORAGE_SCHEMA_VERSION,
+			...initializeBlockingSettings(storageLocal ?? {}),
+		});
 	}
-
-	// Version 1 was stored in `sync`, so should never be found in `local`
-	throw new Error('Unknown storage version: ', storageLocal.version);
 };
 
 type StorageOpts = {
@@ -69,8 +67,13 @@ const setKey = async <Key extends keyof StorageLocal>(k: Key, val: StorageLocal[
 	return await browser.storage.local.set({ [k]: val });
 }
 
-export const loadSettingsLocked = (opts: StorageOpts = {}) => getKey('settingsLocked', false, opts);
-export const saveSettingsLocked = (settingsLocked: boolean) => setKey('settingsLocked', settingsLocked);
+export const loadSettingsLock = async (): Promise<SettingsLock> => (await getKey('settingsLock')) ?? 'locked';
+
+export async function updateSettingsLock(action: LockAction) {
+	const current = await loadSettingsLock();
+	const next = changeLock(current, action, Date.now());
+	if (next !== current) await setKey('settingsLock', next);
+}
 
 export const loadRegionHideStyle = () => getKey('regionHideStyle', 'hidden');
 export const saveRegionHideStyle = (regionHideStyle: StorageLocalV2['regionHideStyle']) => setKey('regionHideStyle', regionHideStyle);
@@ -94,13 +97,8 @@ export const saveSiteEnabled = async (siteId: SiteId, enable: boolean): Promise<
 	return setKey('enabledSites', Array.from(sites));
 }
 
-export const loadSnoozeUntil = (opts: StorageOpts = {}) => getKey('snoozeUntil', undefined, opts);
-export const saveSnoozeUntil = (snoozeUntil: number | undefined) => setKey('snoozeUntil', snoozeUntil);
-
-export const loadSnoozeMode = (opts: StorageOpts = {}) => {
-	return getKey('snoozeMode', 'hold', opts);
-}
-export const saveSnoozeMode = (snoozeMode: SnoozeMode) => setKey('snoozeMode', snoozeMode);
+export const loadAccess = () => getKey('access').then(value => value ?? null);
+export const saveAccess = (access: StorageLocalV2['access']) => setKey('access', access);
 
 export const loadSiteConfig = async (siteId: SiteId): Promise<SiteConfig | undefined> => {
 	const sites = await getKey('siteConfig', {});

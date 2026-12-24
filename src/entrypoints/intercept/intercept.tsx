@@ -45,8 +45,7 @@ type OverlayState = {
 };
 
 type ContentScriptState = {
-	snoozeUntil?: number;
-	snoozeTimer?: Timer;
+	accessTimer?: Timer;
 	injectedCss?: string | null;
 	injectedPageStyleElement?: HTMLStyleElement;
 	siteId?: SiteId;
@@ -263,27 +262,24 @@ const setCss = async (css: string | null) => {
 	state.injectedPageStyleElement.textContent = css ?? '';
 }
 
-const endSnooze = () => {
-	refreshSiteDetails();
-	state.snoozeTimer = undefined;
-}
+// The worker already scoped the exception to one region. Recheck on expiry
+// even if the settings page is closed or the background worker went idle.
+const scheduleAccessEnd = (until: number | null) => {
+	if (state.accessTimer != null) clearTimeout(state.accessTimer);
+	state.accessTimer = until == null ? undefined :
+		setTimeout(() => {
+			state.accessTimer = undefined;
+			refreshSiteDetails();
+		}, Math.max(0, until - Date.now()));
+};
 
-const isSnoozing = () => {
-	return state.snoozeUntil != null && state.snoozeUntil > Date.now();
-}
-
-const setSnoozeTimer = (snoozeUntil: number | null) => {
-	state.snoozeUntil = snoozeUntil ?? undefined;
-
-	if (state.snoozeTimer != null) {
-		clearTimeout(state.snoozeTimer);
-	}
-
-	if (snoozeUntil != null) {
-		const delay = snoozeUntil - Date.now();
-		state.snoozeTimer = setTimeout(() => endSnooze(), delay);
-	}
-}
+// A suspended tab can miss both timer deadlines and settings notifications.
+window.addEventListener('pageshow', event => {
+	if (event.persisted) refreshSiteDetails();
+});
+document.addEventListener('visibilitychange', () => {
+	if (!document.hidden && state.accessTimer != null) refreshSiteDetails();
+});
 
 /**
  * Calculate desired state from
@@ -355,7 +351,7 @@ const patchState = (regions: DesiredRegionState[]) => {
 }
 
 const isRegionBlockActive = (region: RegionState): boolean => {
-	if (!region.enabled || isSnoozing()) return false;
+	if (!region.enabled) return false;
 	if (region.active) {
 		return true;
 	} else {
@@ -371,11 +367,7 @@ browser.runtime.onMessage.addListener(async (msg: FromServiceWorkerMessage) => {
 			window.location.replace('/');
 			return;
 		}
-		if (msg.snoozeUntil != null && msg.snoozeUntil > Date.now()) {
-			setSnoozeTimer(msg.snoozeUntil);
-		} else {
-			setSnoozeTimer(null);
-		}
+		scheduleAccessEnd(msg.accessUntil);
 
 		state.ready = true;
 		state.siteId = msg.siteId;

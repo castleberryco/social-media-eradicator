@@ -24,7 +24,7 @@ type SiteDetails = {
 		css: string,
 	}
 	widgetStyle: 'contained' | 'transparent',
-	snoozeUntil: number | null,
+	accessUntil: number | null,
 	hideQuotes: boolean,
 }
 
@@ -33,7 +33,7 @@ export type DesiredRegionState = {
 	css: string | null,
 
 	/**
-	 * Whether this region is enabled in settings and not currently snoozed
+	 * Whether this region is enabled in settings and outside the current access window
 	 */
 	enabled: boolean,
 
@@ -57,7 +57,6 @@ export type ToServiceWorkerMessage =
 	| SetSiteTheme
 	| EnableSite
 	| DisableSite
-	| Snooze
 	| RequestQuote
 	| SetQuoteEnabled
 	| UpdateSiteList
@@ -111,11 +110,6 @@ type SetSiteTheme = {
 type DisableSite = {
 	type: 'disableSite',
 	siteId: SiteId,
-}
-
-type Snooze = {
-	type: 'snooze',
-	until: number
 }
 
 type UpdateSiteList = {

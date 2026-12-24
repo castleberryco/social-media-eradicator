@@ -21,6 +21,7 @@ export const DebugTabContent = () => {
 		if (file == null) return;
 
 		try {
+			if (!await state.canReduceBlocking()) return;
 			const siteList = JSON.parse(await file.text()) as SiteList;
 			await saveSiteListOverride(siteList);
 		} catch (err) {
@@ -45,6 +46,7 @@ export const DebugTabContent = () => {
 	}
 
 	const clearOverride = async () => {
+		if (!await state.canReduceBlocking()) return;
 		await saveSiteListOverride(undefined);
 
 		refresh(state.siteListOverride);

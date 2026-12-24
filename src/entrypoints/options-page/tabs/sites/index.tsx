@@ -4,7 +4,6 @@ import type { Site } from "/types/sitelist";
 import { originsForSite } from "/lib/util";
 import { SiteConfigPanel } from "./site-configuration";
 import { useOptionsPageState } from "../../state";
-import { LockedSettingsOverlay, SettingsLockFooter } from "../../lock";
 import { Skeleton } from "/shared/components/skeleton";
 
 const browser = getBrowser();
@@ -57,8 +56,11 @@ const Site = ({ site }: { site: Site }) => {
 		setPending(true);
 		setError(false);
 		try {
-			if (enabled()) await disableSite(site);
-			else await enableSite(site);
+			if (enabled()) {
+				if (await state.canReduceBlocking()) {
+					await disableSite(site);
+				}
+			} else await enableSite(site);
 		} catch {
 			setError(true);
 		} finally {
@@ -68,7 +70,7 @@ const Site = ({ site }: { site: Site }) => {
 
 	return <li>
 		<div class="site-row">
-			<button class="site-name" aria-expanded={isSelected() ? 'true' : 'false'} disabled={state.settingsLockedDown()}
+			<button class="site-name" aria-expanded={isSelected() ? 'true' : 'false'}
 				onClick={() => state.selectedSiteId.set(isSelected() ? null : site.id)}>
 				<span class="chevron" aria-hidden="true" />
 				<span>{site.title}<small title={site.hosts.join(', ')}>{site.hosts[0]?.replace(/^www\./, '')}</small></span>
@@ -77,7 +79,7 @@ const Site = ({ site }: { site: Site }) => {
 				</Show>
 			</button>
 			<input type="checkbox" class="toggle" aria-label={`Enable blocking on ${site.title}`}
-				disabled={state.settingsLockedDown() || pending()} checked={enabled()} onClick={toggle} />
+				disabled={pending()} checked={enabled()} onClick={toggle} />
 		</div>
 		<Show when={error()}><p role="alert" class="p-4">Couldn’t update {site.title}. Try again.</p></Show>
 		<Show when={isSelected()}>
@@ -111,15 +113,11 @@ export const SitesTabContent = () => {
 			</label>
 		</div>
 		<div class="panel">
-			<div class="overlay-container">
-				<ul class="sites blur-disabled" aria-disabled={state.settingsLockedDown() ? 'true' : 'false'}>
-					<For each={sites()} fallback={<li class="p-8 text-center" role="status">No sites found. Try another name or domain.</li>}>
-						{site => <Site site={site} />}
-					</For>
-				</ul>
-				<LockedSettingsOverlay />
-			</div>
-			<SettingsLockFooter />
+			<ul class="sites">
+				<For each={sites()} fallback={<li class="p-8 text-center" role="status">No sites found. Try another name or domain.</li>}>
+					{site => <Site site={site} />}
+				</For>
+			</ul>
 		</div>
 	</>
 };

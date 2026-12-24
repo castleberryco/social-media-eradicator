@@ -29,7 +29,7 @@ button:disabled, .toggle:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--theme-accent); outline-offset: -2px; }
 .card { background: var(--surface); border-radius: 14px; }
 .settings { width: min(960px, 92%); margin: auto; }
-header, .brand, nav button, .site-heading, .search, .site-row, .site-name, .hold-label {
+header, .brand, nav button, .site-heading, .search, .site-row, .site-name {
 	display: flex;
 	align-items: center;
 	gap: 14px;
@@ -43,19 +43,13 @@ header { padding: 26px 0; border-bottom: 1px solid var(--theme-border); }
 	height: 36px;
 	background: url("../../branding/escape.svg") center/contain no-repeat;
 }
-.hold-button, .search {
+.search {
 	background: var(--surface);
 	border: 1px solid var(--theme-border);
 	padding: 10px 16px;
 	color: var(--theme-text-secondary);
 	font-size: 14px;
 }
-.hold-button { isolation: isolate; overflow: hidden; touch-action: none; user-select: none; }
-.hold-button:hover { color: var(--theme-accent); }
-.hold-label::before { content: ""; width: 4px; height: 13px; border-inline: 2px solid; }
-.hold-button .overlay { background: var(--theme-accent-a200); }
-.durations { gap: 5px; flex-wrap: wrap; font-size: 14px; }
-.durations button { padding: 8px; font-size: inherit; }
 .workspace { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 5%; margin-top: 40px; }
 nav { align-self: start; position: sticky; top: 24px; }
 nav button { padding: 13px 16px; width: 100%; font-weight: 500; }
@@ -119,7 +113,8 @@ input.toggle:checked { background: var(--switch); }
 input.toggle:checked::after { transform: translateX(18px); }
 input.toggle:focus:not(:focus-visible) { box-shadow: none; }
 input.toggle:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
-.overlay-container:has(.blur-disabled[aria-disabled="true"]) { min-height: 160px; }
+.settings-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.settings-actions small { color: var(--theme-accent); font-weight: 550; }
 .panel .overlay { padding: 12px; }
 footer { text-align: center; padding: 32px 0; line-height: 1.8; }
 pre { overflow: auto; }
@@ -141,7 +136,41 @@ pre { overflow: auto; }
 	.panel .flex:not(.region) { flex-wrap: wrap; }
 	.panel .p-8 { padding: 16px; }
 }
-@media (max-width: 480px) {
-	.durations > div { flex-basis: 100%; }
-	.durations button { flex: 1; padding-inline: 5px; }
+
+.access, .challenge {
+	padding: clamp(20px, 4vw, 34px);
+	display: grid;
+	gap: 16px;
 }
+.access { justify-items: start; }
+.challenge {
+	width: min(92vw, 490px);
+	color: var(--theme-figure);
+	background: var(--surface);
+	border: 1px solid var(--theme-border);
+	border-radius: 22px;
+	box-shadow: 0 24px 80px #0002;
+}
+.challenge:not([open]) { display: none; }
+.challenge::backdrop { background: #0b211975; backdrop-filter: blur(5px); }
+.challenge small { font-weight: 650; color: var(--theme-accent); }
+.challenge h2, .access h2 { font-size: 23px; line-height: 1.25; font-weight: 650; letter-spacing: -.6px; }
+.access p, .challenge p { color: var(--theme-text-secondary); font-size: 14px; }
+.access label, .challenge label { font-weight: 550; }
+.access select, .challenge textarea, .challenge code, .challenge blockquote {
+	width: 100%;
+	min-width: 0;
+	border-radius: 12px;
+	padding: 12px;
+	background: var(--theme-ground);
+	color: inherit;
+	border: 1px solid var(--theme-border);
+	overflow-wrap: anywhere;
+}
+.access, .challenge { grid-template-columns: minmax(0, 1fr); }
+.challenge textarea { resize: vertical; background: var(--surface); }
+.challenge code, #transcription { font: 16px/1.6 ui-monospace, monospace; word-break: break-all; }
+.challenge code { user-select: none; background: var(--theme-accent-a200); }
+.challenge .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.challenge .wait-time { font-size: 52px; font-weight: 550; text-align: center; color: var(--theme-accent); font-variant-numeric: tabular-nums; }
+.challenge button:disabled, .access button:disabled { opacity: .5; }

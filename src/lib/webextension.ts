@@ -35,6 +35,7 @@ type WebExtensionAPI = {
 		unregisterContentScripts: (filter?: ContentScriptFilter) => Promise<void>;
 	};
 	storage: {
+		onChanged: WebExtensionEvent2<Record<string, unknown>, string>;
 		local: Storage,
 		sync: Storage,
 	};

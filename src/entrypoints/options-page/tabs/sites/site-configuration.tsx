@@ -46,8 +46,11 @@ const RegionToggleButton = ({siteId, region, value, refetch}: {
 }) => {
 	const state = useOptionsPageState();
 
-	const toggle = async () => {
-		await setRegionEnabledForSite(siteId, region.id, !value());
+	const toggle = async (event: MouseEvent) => {
+		event.preventDefault();
+		const enable = !value();
+		if (!enable && !await state.canReduceBlocking()) return;
+		await setRegionEnabledForSite(siteId, region.id, enable);
 
 		refetch();
 		await sendToServiceWorker({
@@ -59,7 +62,7 @@ const RegionToggleButton = ({siteId, region, value, refetch}: {
 
 	return <Show when={value() !== null}>
 		<label for={id()} class="region flex cross-center cursor-pointer hoverable px-4">
-			<input id={id()} type="checkbox" class="toggle" disabled={state.settingsLockedDown()} onClick={toggle} checked={expect(value())} />
+			<input id={id()} type="checkbox" class="toggle" onClick={toggle} checked={expect(value())} />
 			<span class="flex-1 px-2 py-1">{region.title}
 				<Show when={region.description}><small class="block">{region.description}</small></Show>
 			</span>

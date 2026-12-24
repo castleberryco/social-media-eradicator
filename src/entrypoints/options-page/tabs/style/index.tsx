@@ -16,16 +16,21 @@ export const StyleTabContent = () => {
 					</div>
 				</div>
 			</Toggle>
-			<Toggle checked={() => state.storage.regionHideStyle() === 'blur'} setChecked={checked => state.storage.setRegionHideStyle(checked ? 'blur' : 'hidden')}>
-				<div class="space-y-1">
-					<div>
-						Display hidden regions as blurred
-					</div>
+			<label class="flex cross-center cursor-pointer p-4 hoverable">
+				<input type="checkbox" class="toggle" checked={state.storage.regionHideStyle() === 'blur'} onClick={async e => {
+					e.preventDefault();
+					const blur = state.storage.regionHideStyle() !== 'blur';
+					if (!blur || await state.canReduceBlocking()) {
+						await state.storage.setRegionHideStyle(blur ? 'blur' : 'hidden');
+					}
+				}} />
+				<div class="px-2 py-1 space-y-1">
+					<div>Display hidden regions as blurred</div>
 					<div class="text-secondary font-xs">
 						If disabled, hidden regions will be completely invisible.
 					</div>
 				</div>
-			</Toggle>
+			</label>
 		</div>
 	);
 };

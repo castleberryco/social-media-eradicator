@@ -1,14 +1,14 @@
 import { render } from "@solidjs/web";
 import h from "@solidjs/h";
-import { Loading, Reveal, Show, For } from "solid-js";
+import { Loading, Show, For } from "solid-js";
 
 import { OptionsPageState, OptionsPageStateContext, useOptionsPageState, type PageId } from "./state";
-import { Snooze } from "./snooze";
+import { SettingsLock } from "./lock";
+import { AccessStatus, AccessTab } from "./access";
 import { SitesTabContent } from "./tabs/sites";
 import { Undo } from "./undo";
 import { QuotesTabContent } from "./tabs/quotes";
 import { AboutTabContent } from "./tabs/about";
-import { SnoozeTabContent } from "./tabs/snooze";
 import { DebugTabContent } from "./tabs/debug";
 import { StyleTabContent } from "./tabs/style";
 import { versionText } from "/lib/util";
@@ -16,7 +16,7 @@ import { Skeleton } from "/shared/components/skeleton";
 
 const pages = {
 	sites: { title: 'Websites', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3c-5 5-5 13 0 18 5-5 5-13 0-18' },
-	snooze: { title: 'Snooze', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2' },
+	access: { title: 'Access', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2' },
 	quotes: { title: 'Quotes', icon: 'M4 6h6v7l-4 5H4l3-6H4z M14 6h6v7l-4 5h-2l3-6h-3z' },
 	style: { title: 'Appearance', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 3v18 M15 4v16 M18 6v12' },
 	about: { title: 'About', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 11v5 M12 8v.1' },
@@ -43,7 +43,10 @@ const OptionsPage = () => {
 		<div class="settings">
 			<header>
 				<div class="brand">Social Media Eradicator</div>
-				<Loading fallback={<Skeleton width="160px" height="42px" />}><Snooze /></Loading>
+				<Loading fallback={<Skeleton width="160px" height="42px" />}><div class="settings-actions">
+					<AccessStatus />
+					<SettingsLock />
+				</div></Loading>
 			</header>
 			<Undo />
 			<Loading>
@@ -62,7 +65,7 @@ const OptionsPage = () => {
 						<Show when={state.page.get() !== 'sites'}>
 							<h1>{pages[state.page.get()].title}</h1>
 							<div class="panel">
-								<Show when={state.page.get() === 'snooze'}><SnoozeTabContent /></Show>
+								<Show when={state.page.get() === 'access'}><AccessTab /></Show>
 								<Show when={state.page.get() === 'quotes'}><QuotesTabContent /></Show>
 								<Show when={state.page.get() === 'style'}><StyleTabContent /></Show>
 								<Show when={state.page.get() === 'about'}><AboutTabContent /></Show>

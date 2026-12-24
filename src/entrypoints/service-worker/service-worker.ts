@@ -1,8 +1,9 @@
+import { allows } from '../../lib/access';
 import { blocksDestination } from '../../rules/controls';
 import { getBrowser, type MessageSender, type TabId } from '/lib/webextension';
 import type { Manifest, Path, PathList, Region, Site, SiteId, SiteList } from '/types/sitelist';
 import type { DesiredRegionState, RequestQuoteResponse, FromServiceWorkerMessage, ToServiceWorkerMessage } from '/messaging/messages';
-import { loadEnabledSites, loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadSnoozeUntil, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSiteListCached, saveSnoozeUntil, saveThemeForSite } from '/storage/storage';
+import { loadEnabledSites, loadHideQuotes, loadQuoteLists, loadRegionHideStyle, loadRegionsForSite, loadSitelist, loadAccess, loadWidgetStyle, migrationPromise, saveQuoteEnabled, saveSiteEnabled, saveSiteListCached, saveThemeForSite } from '/storage/storage';
 import { originsForSite } from '/lib/util';
 import { BuiltinQuotes, type Quote } from '/quote';
 import type { QuoteListId, StorageLocal, StorageLocalV2, Theme } from '/storage/schema';
@@ -146,14 +147,14 @@ const setSiteTheme = async (siteId: SiteId, theme: Theme | null) => {
 }
 
 const requestSiteDetails = async (msg: { path: string, token: number }, sender: MessageSender) => {
-	const [siteList, snoozeUntil, hideQuotes, enabledSites] = await Promise.all([
+	const [siteList, access, hideQuotes, enabledSites] = await Promise.all([
 		loadSitelist(),
-		loadSnoozeUntil(),
+		loadAccess(),
 		loadHideQuotes(),
 		loadEnabledSites(),
 	]);
 
-	const isSnoozing = snoozeUntil != null && snoozeUntil > Date.now();
+	const now = Date.now();
 
 	const url = new URL(sender.url);
 	const site = siteList.sites.find(site => site.hosts.includes(url.host));
@@ -173,7 +174,7 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 				const enabledPath = isEnabledPath(site, region, msg.path);
 				const enabled = siteOptions.regionEnabledOverride[region.id] ?? region.default ?? true;
 
-				return { config: region, css, enabled: enabled && !isSnoozing && enabledSites.includes(site.id), active: enabledPath };
+				return { config: region, css, enabled: enabled && !allows(access, site.id, region.id, now) && enabledSites.includes(site.id), active: enabledPath };
 			});
 
 		const theme = siteOptions.theme ?? 'light';
@@ -184,7 +185,7 @@ const requestSiteDetails = async (msg: { path: string, token: number }, sender: 
 			token: msg.token,
 			blockedPath: regions.some(region => region.enabled && region.active &&
 				blocksDestination(site.id, region.config.id, msg.path)) ? msg.path : null,
-			snoozeUntil: snoozeUntil ?? null,
+			accessUntil: access?.siteId === site.id && access.until > now ? access.until : null,
 			siteId: site.id,
 			widgetStyle,
 			hideQuotes,
@@ -247,11 +248,6 @@ const handleMessage = async (msg: ToServiceWorkerMessage, sender: MessageSender)
 			if (site == null) return;
 
 			await saveSiteEnabled(site.id, false);
-
-			notifyTabsOptionsUpdated();
-			return;
-		case 'snooze':
-			await saveSnoozeUntil(msg.until)
 
 			notifyTabsOptionsUpdated();
 			return;
