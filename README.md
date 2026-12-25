@@ -44,7 +44,10 @@ commands also run the complete release.
 
 ## Firefox publishing on your Mac
 
-Version 3.1.0 is already approved. Leave it alone until you have an update.
+Version 3.2.1 introduces automatic updates for Firefox. Install this signed
+XPI once over 3.2.0. In `about:addons`, open Social Media Eradicator and set
+**Allow automatic updates** to **On**. Firefox normally checks once a day.
+You can also use the gear menu and **Check for Updates**.
 Publishing uses [Mozilla's web-ext](https://extensionworkshop.com/documentation/develop/web-ext-command-reference/)
 with the unlisted channel and the existing ID `social-media-eradicator@castleberryco`.
 The separate lockfile in `tools/firefox/` keeps publishing dependencies out
@@ -59,31 +62,51 @@ of the browser build and the source ZIP.
    The password prompts hide your input. Never paste either value into a command,
    chat, screenshot or project file. Run setup again to replace the Keychain entries.
 
+3. Install [GitHub CLI](https://cli.github.com/) with `brew install gh` and run
+   `gh auth login --hostname github.com --web` as the owner of the fork.
+   GitHub Desktop and the CLI have separate sign-ins. Existing Mozilla
+   credentials can be reused.
+
 ### Each new release
 
-1. Increase the version in `package.json` above all previous Mozilla submissions.
-   Run `make release` and test the Firefox build. Repeat after any changes.
-2. Run `make preview-firefox` to verify both ZIPs against the checksums saved
-   during the build, check the ID and version, and run Mozilla's linter.
-   Preview works with 3.1.0 and skips credentials and submission.
-3. Run `make publish-firefox`. It repeats the checks and asks you to type the
-   version to confirm. It submits the files from the last release for that version.
-   Edits since that build are excluded. Approve Keychain access when prompted.
-4. Look in `local/firefox/<version>/` for the signed XPI, both ZIPs and checksums.
-   This folder is ignored by Git and survives `make clean`. Back it up separately.
-   Remove any temporary copy in `about:debugging`. In Firefox, open `about:addons`,
-   click the gear, choose **Install Add-on From File…** and select the XPI.
-   Installation and future browser updates remain manual.
+1. Increase the version in `package.json`. Run `make release` and test the build.
+   Repeat after changes. Commit, merge into your fork's main and push.
+2. Run `make preview-firefox` to check both ZIPs, the Firefox ID, update URL
+   and version, and run Mozilla's self-hosted linter without uploading.
+3. From a clean, synced main, run `make publish-firefox`. Verify the version
+   and type it to confirm both unlisted Mozilla signing and public GitHub
+   distribution. Approve Keychain access if prompted.
+4. After signing, the publisher compares the downloaded payload against the
+   original, hashes the exact signed XPI, and publishes it and `updates.json`
+   on a [GitHub release](https://github.com/castleberryco/social-media-eradicator/releases)
+   tagged with the version at the verified commit. Anyone can download the XPI.
+   The local archive in `local/firefox/<version>/` survives `make clean`.
+5. Verify the [update feed](https://github.com/castleberryco/social-media-eradicator/releases/latest/download/updates.json)
+   and the XPI download. Keep this repository public and ensure the latest
+   release always includes this file. Mark unrelated releases as non-latest.
+   Firefox follows the URL embedded in the installed extension.
+
+### First install
+
+From Firefox's `about:addons` gear menu, use **Install Add-on From File…**
+with the signed XPI. Keep the same add-on ID on every release. Versions before
+3.2.1 need this manual step to learn the feed address. See [Mozilla's update
+guide](https://extensionworkshop.com/documentation/manage/updating-your-extension/).
 
 ### If publishing stops
 
 The command waits up to 15 minutes for approval. Closing Terminal or timing out
 doesn't cancel an upload. Check [Developer Hub](https://addons.mozilla.org/developers/)
 for the version and its source archive. If the version exists, finish any missing
-source upload there and download the XPI after approval.
+source upload there and download the XPI after approval. Put exactly one
+signed XPI in the existing `local/firefox/<version>/` folder with the original
+ZIPs and checksums. If GitHub publishing failed, inspect GitHub Releases for
+a partial draft or a published tag first. With no conflicting draft or tag,
+run `make resume-firefox` on the same release commit to publish to GitHub
+without another Mozilla submission.
 
 The local version folder records an attempt, including interrupted submissions.
-The command blocks versions at or below 3.1.0 or any recorded attempt on this Mac.
+The command blocks versions at or below 3.2.0 or any recorded attempt on this Mac.
 It cannot see submissions made elsewhere. Only if you confirm Mozilla has no
 submission for that version, move its attempt folder outside `local/firefox/`
 and retry.

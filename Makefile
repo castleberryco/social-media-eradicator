@@ -38,3 +38,7 @@ preview-firefox: firefox-tools
 
 publish-firefox: firefox-tools
 	bun run tools/firefox/publish.ts publish
+
+.PHONY: resume-firefox
+resume-firefox: firefox-tools
+	bun run tools/firefox/publish.ts resume

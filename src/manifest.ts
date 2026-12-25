@@ -2,6 +2,10 @@ import packageJson from '../package.json';
 
 export type BrowserTarget = 'chrome' | 'firefox' | 'safari';
 
+export const firefoxId = 'social-media-eradicator@castleberryco';
+export const repository = 'castleberryco/social-media-eradicator';
+export const updateUrl = `https://github.com/${repository}/releases/latest/download/updates.json`;
+
 const worker = 'entrypoints/service-worker/service-worker.js';
 const common = {
 	"name": packageJson.title,
@@ -52,7 +56,8 @@ export function manifestFor(target: BrowserTarget) {
 		browser_specific_settings: {
 			gecko: {
 				// Keep this ID stable across signed releases of the fork.
-				id: 'social-media-eradicator@castleberryco',
+				id: firefoxId,
+				update_url: updateUrl,
 				strict_min_version: '140.0',
 				data_collection_permissions: { required: ['none'] },
 			},

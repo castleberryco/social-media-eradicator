@@ -5,14 +5,15 @@ import { resolve } from 'node:path';
 import { version } from '../../package.json';
 import { checksums, firefoxPackages } from '../../src/dev/firefox-packages';
 
-const id = 'social-media-eradicator@castleberryco';
+import { firefoxId as id, updateUrl } from '../../src/manifest';
+import { prepareAssets, publishAssets, releaseTarget } from './updates';
 const webExt = resolve(import.meta.dir, 'node_modules/web-ext/bin/web-ext.js');
 
 export function checkVersion(value: string, previous: string[]) {
 	if (!/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}$/.test(value)) {
 		throw new Error('Use a numeric major.minor.patch version in package.json.');
 	}
-	for (const old of ['3.1.0', ...previous]) {
+	for (const old of ['3.2.0', ...previous]) {
 		if (/^\d+\.\d+\.\d+$/.test(old) && Bun.semver.order(value, old) <= 0) {
 			throw new Error('Already approved or attempted ' + old + '. Check Developer Hub before retrying.');
 		}
@@ -29,8 +30,9 @@ export async function checkPackages(files: ReturnType<typeof firefoxPackages>) {
 
 async function checkManifest(archive: string) {
 	const manifest = await $`unzip -p ${archive} manifest.json`.quiet().json();
-	if (manifest.version !== version || manifest.browser_specific_settings?.gecko?.id !== id) {
-		throw new Error('Unexpected Firefox ID or version in ' + archive);
+	if (manifest.version !== version || manifest.browser_specific_settings?.gecko?.id !== id ||
+		manifest.browser_specific_settings.gecko.update_url !== updateUrl) {
+		throw new Error('Unexpected Firefox ID, version or update URL in ' + archive);
 	}
 }
 
@@ -57,7 +59,7 @@ async function runWebExt(stage: string, args: string[], credentials: Record<stri
 }
 
 async function main(mode: string | undefined) {
-	if (mode !== 'preview' && mode !== 'publish') throw new Error('Choose preview or publish.');
+	if (mode !== 'preview' && mode !== 'publish' && mode !== 'resume') throw new Error('Choose preview, publish or resume.');
 	const output = resolve('local/firefox');
 	const destination = resolve(output, version);
 	if (mode === 'publish') {
@@ -65,8 +67,8 @@ async function main(mode: string | undefined) {
 		checkVersion(version, await readdir(output));
 	}
 
-	const release = firefoxPackages(resolve('dist', version), version);
-	if (!await Bun.file(release.receipt).exists()) throw new Error('Run make release first.');
+	const release = firefoxPackages(mode === 'resume' ? destination : resolve('dist', version), version);
+	if (!await Bun.file(release.receipt).exists()) throw new Error('Missing release checksums in ' + release.receipt);
 	const stage = await mkdtemp(resolve(tmpdir(), 'firefox-publish-'));
 	try {
 		const files = firefoxPackages(stage, version);
@@ -77,31 +79,33 @@ async function main(mode: string | undefined) {
 		await checkManifest(files.unsigned);
 		const extension = resolve(stage, 'extension');
 		await $`unzip -q ${files.unsigned} -d ${extension}`;
-		await runWebExt(stage, ['lint', '--source-dir', extension]);
+		await runWebExt(stage, ['lint', '--self-hosted', '--source-dir', extension]);
 		console.log(`Firefox ${version} • ${id} • unlisted\n${release.unsigned}\n${release.source}`);
 		if (mode === 'preview') {
-			console.log('Preview complete. No Keychain access or submission.');
+			console.log('Update feed: ' + updateUrl + '\nPreview complete. No Keychain access or submission.');
 			return;
 		}
 
-		if (!process.stdin.isTTY || prompt('Type ' + version + ' to submit both ZIPs to Mozilla') !== version) {
-			throw new Error('Cancelled before submission.');
+		const sha = await releaseTarget(files.source, stage);
+		const action = mode === 'resume' ? 'publish the saved XPI on public GitHub Releases' :
+			'submit to Mozilla and publish the signed XPI on public GitHub Releases';
+		if (!process.stdin.isTTY || prompt('Type ' + version + ' to ' + action) !== version) {
+			throw new Error('Cancelled before publishing.');
 		}
-		const credentials = {
-			WEB_EXT_API_KEY: await keychain('issuer'),
-			WEB_EXT_API_SECRET: await keychain('secret'),
-		};
-		// Exclusive creation stops concurrent submissions. Retain on timeout or partial upload.
-		await mkdir(destination);
-		for (const path of Object.values(files)) await $`cp ${path} ${destination}`;
-		console.log('If interrupted, check Developer Hub for approval and source upload before retrying.');
-		await runWebExt(stage, signArgs(extension, files.source, destination), credentials);
-		const downloads = (await readdir(destination)).filter(name => name.endsWith('.xpi'));
-		if (downloads.length !== 1) throw new Error('No unique XPI. Check Mozilla Developer Hub.');
-		const xpi = resolve(destination, downloads[0]!);
-		await $`unzip -tq ${xpi}`.quiet();
-		await checkManifest(xpi);
-		console.log('Install in Firefox using about:addons → Install Add-on From File…\n' + xpi);
+		if (mode === 'publish') {
+			const credentials = {
+				WEB_EXT_API_KEY: await keychain('issuer'),
+				WEB_EXT_API_SECRET: await keychain('secret'),
+			};
+			// Exclusive creation stops concurrent submissions. Retain on timeout or partial upload.
+			await mkdir(destination);
+			for (const path of Object.values(files)) await $`cp ${path} ${destination}`;
+			console.log('If interrupted, check Developer Hub for approval and source upload before retrying.');
+			await runWebExt(stage, signArgs(extension, files.source, destination), credentials);
+		}
+		const assets = await prepareAssets(destination, stage, files.unsigned);
+		await publishAssets(assets, sha);
+		console.log('Signed installer and archives: ' + destination);
 	} finally {
 		await rm(stage, { recursive: true, force: true });
 	}

@@ -16,6 +16,8 @@ test('browser packages share a version and retain their background and signing s
 	expect(safari.background).toEqual(firefox.background);
 	expect('browser_specific_settings' in chrome).toBe(false);
 	expect('browser_specific_settings' in safari).toBe(false);
+	expect(firefox).toHaveProperty('browser_specific_settings.gecko.update_url',
+		'https://github.com/castleberryco/social-media-eradicator/releases/latest/download/updates.json');
 	expect(firefox).toHaveProperty('browser_specific_settings.gecko.id', 'social-media-eradicator@castleberryco');
 });
 

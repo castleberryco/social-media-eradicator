@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## 3.2.1 — Social Media Eradicator
+
+- Enable automatic updates for the unlisted Firefox extension through GitHub Releases.
+- Install the signed 3.2.1 XPI manually over 3.2.0 to enable future updates.
+
 ## 3.2.0 — Social Media Eradicator — 2026-12-23
 
 - Redesign quote cards with a forest landscape, light and dark themes, and compact controls.

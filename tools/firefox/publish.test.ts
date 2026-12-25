@@ -6,12 +6,12 @@ import { checksums, firefoxPackages } from '../../src/dev/firefox-packages';
 import { checkPackages, checkVersion, signArgs } from './publish';
 
 test('block the approved version, repeats and downgrades before signing', () => {
-	for (const version of ['3.1.0', '3.0.9', '3.1.1-beta', '../3.2.0', '03.1.1']) {
+	for (const version of ['3.2.0', '3.1.0', '3.0.9', '3.1.1-beta', '../3.2.0', '03.1.1']) {
 		expect(() => checkVersion(version, [])).toThrow();
 	}
-	expect(() => checkVersion('3.1.1', ['3.1.1'])).toThrow();
-	expect(() => checkVersion('3.1.9', ['3.1.10'])).toThrow();
-	checkVersion('3.1.10', ['3.1.9', '.DS_Store']);
+	expect(() => checkVersion('3.2.1', ['3.2.1'])).toThrow();
+	expect(() => checkVersion('3.2.9', ['3.2.10'])).toThrow();
+	checkVersion('3.2.10', ['3.2.9', '.DS_Store']);
 });
 
 test('sign unlisted with the matching source archive and no credentials in arguments', () => {
