@@ -22,7 +22,17 @@ clean:
 	rm -rf build
 	rm -rf node_modules
 
-.PHONY: setup-firefox firefox-tools preview-firefox publish-firefox
+.PHONY: setup-firefox firefox-tools preview-firefox publish-firefox resume-firefox check-github
+
+# Use the alternate login only when gh has no configured or default profile.
+ifeq ($(strip $(GH_CONFIG_DIR)$(XDG_CONFIG_HOME)$(wildcard $(HOME)/.config/gh/hosts.yml)),)
+ifneq ($(wildcard $(HOME)/.local/share/gh/hosts.yml),)
+publish-firefox resume-firefox check-github: export GH_CONFIG_DIR := $(HOME)/.local/share/gh
+endif
+endif
+
+check-github:
+	gh api --hostname github.com user --jq .login
 
 setup-firefox:
 	@echo 'Paste the Mozilla JWT issuer at the hidden password prompts.'
@@ -39,6 +49,5 @@ preview-firefox: firefox-tools
 publish-firefox: firefox-tools
 	bun run tools/firefox/publish.ts publish
 
-.PHONY: resume-firefox
 resume-firefox: firefox-tools
 	bun run tools/firefox/publish.ts resume

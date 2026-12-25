@@ -65,7 +65,14 @@ of the browser build and the source ZIP.
 3. Install [GitHub CLI](https://cli.github.com/) with `brew install gh` and run
    `gh auth login --hostname github.com --web` as the owner of the fork.
    GitHub Desktop and the CLI have separate sign-ins. Existing Mozilla
-   credentials can be reused.
+   credentials can be reused. Run `make check-github` to see which account
+   the publisher uses without creating a release.
+
+If your default GitHub CLI folder is read-only, sign in once with
+`GH_CONFIG_DIR="$HOME/.local/share/gh" gh auth login --hostname github.com --web`.
+The publish, resume and account check commands automatically find this login.
+An explicit `GH_CONFIG_DIR`, `XDG_CONFIG_HOME` or existing default login
+takes precedence. No shell profile changes are needed.
 
 ### Each new release
 
