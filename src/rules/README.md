@@ -6,6 +6,13 @@ the bundled copy, in that order. It applies our controls in memory so both
 Settings and the service worker see the same list. The cache stays in the
 upstream format. The changes apply even if Chrome already has a cached list.
 
+All rule sources must pass the checks in [validate.ts](validate.ts). Review
+changes to hosts and regular expressions there before accepting a new upstream
+format. A rejected download stops the build. At runtime, invalid overrides
+and caches fall back to the next source. Validation limits what rules can
+contain, but a valid selector could still hide useful content. Test the sites
+after updating the list.
+
 Each control has a stable ID, a title, CSS selectors for distractions, and an
 optional redirect pattern for dedicated pages. A new ID adds a switch. Reusing an upstream ID
 keeps saved choices, replaces the region, and retains any upstream selectors

@@ -1,3 +1,4 @@
+import { validList } from '../rules/validate';
 import { changeLock, initializeBlockingSettings, type LockAction, type SettingsLock } from './blocking-settings';
 import { applyControls } from '../rules/controls';
 import { generateId } from "../lib/generate-id";
@@ -11,8 +12,8 @@ const ensureMigrated = async (): Promise<void> => {
 	const browser = getBrowser();
 
 	const [storageSync, storageLocal] = await Promise.all([
-		browser.storage.sync.get(null),
-		browser.storage.local.get(null) as Promise<StorageLocalV2 | undefined>,
+		browser.storage.sync.get('version'),
+		browser.storage.local.get(['version', 'settingsLock', 'siteConfig', 'access']) as Promise<StorageLocalV2 | undefined>,
 	]);
 
 	if (storageSync?.version != null) {
@@ -81,6 +82,8 @@ export const saveRegionHideStyle = (regionHideStyle: StorageLocalV2['regionHideS
 export const loadWidgetStyle = () => getKey('widgetStyle', 'contained');
 export const saveWidgetStyle = (widgetTheme: StorageLocalV2['widgetStyle']) => setKey('widgetStyle', widgetTheme);
 
+export const loadCustomQuotes = async () => (await getKey('showCustomQuotes', false)) === true;
+export const saveCustomQuotes = (show: boolean) => setKey('showCustomQuotes', show);
 export const loadHideQuotes = () => getKey('hideQuotes', false);
 export const saveHideQuotes = (hideQuotes: boolean) => setKey('hideQuotes', hideQuotes);
 export const loadEnabledSites = (opts: StorageOpts = {}) => getKey('enabledSites', [], opts);
@@ -284,13 +287,14 @@ export const loadSitelist = async (forceReload: boolean = false, opts: StorageOp
 
 async function loadBaseSiteList(opts: StorageOpts): Promise<SiteList> {
 	const override = await loadSiteListOverride(opts);
-	if (override != null) return override;
+	if (validList(override)) return override;
 
 	const cached = await loadSiteListCached(opts);
-	if (cached != null) return cached;
+	if (validList(cached)) return cached;
 
 	const response = await fetch(getBrowser().runtime.getURL('sitelist.json'));
 	const bundled: SiteList = await response.json();
+	if (!validList(bundled)) throw Error('Unapproved bundled rules');
 	await saveSiteListCached(bundled);
 	return bundled;
 }

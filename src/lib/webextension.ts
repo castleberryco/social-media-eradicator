@@ -3,7 +3,13 @@
  * https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API
  */
 type WebExtensionAPI = {
+	alarms: {
+		create(name: string, options: { when: number }): Promise<void> | void;
+		clear(name: string): Promise<boolean>;
+		onAlarm: WebExtensionEvent<{ name: string }>;
+	};
 	runtime: {
+		id: string;
 		openOptionsPage: () => Promise<void>;
 		sendMessage(extensionId: string, message: any, options?: any): Promise<void>;
 		sendMessage(message: any): Promise<any>;
@@ -44,6 +50,7 @@ type WebExtensionAPI = {
 export type TabId = number & { __tabId: never };
 
 type Storage = {
+	setAccessLevel?(options: { accessLevel: 'TRUSTED_CONTEXTS' }): Promise<void>;
 	get(keys: string | string[] | null): Promise<any>;
 	set(keys: object): Promise<void>;
 	clear(): Promise<void>;
@@ -106,6 +113,8 @@ type Tab = {
 };
 
 export type MessageSender = {
+	id?: string;
+	frameId?: number;
 	url: string;
 	tab: Tab;
 };

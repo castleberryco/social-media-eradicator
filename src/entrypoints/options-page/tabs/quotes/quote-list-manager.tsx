@@ -3,7 +3,7 @@ import { generateId } from "/lib/generate-id";
 import { BuiltinQuotes, type Quote } from "/quote";
 import type { QuoteList, QuoteListId } from "/storage/schema";
 import { saveNewQuoteList, saveQuoteListEnabled } from "/storage/storage";
-import Papa from 'papaparse';
+import { maxCsvBytes, parseQuotes } from '/lib/quote-csv';
 import { useOptionsPageState } from "/entrypoints/options-page/state";
 import { QuoteListEditor } from "./quote-list";
 
@@ -16,27 +16,30 @@ export const QuoteListManager = () => {
 		}
 
 		for (const file of files) {
-			const text = await file.text();
-
-			const result = Papa.parse(text, {
-				header: false,            // We'll parse the header ourselves
-				skipEmptyLines: 'greedy', // Skip lines with no content
-				dynamicTyping: false,     // Always parse as strings
-			});
+			if (file.size > maxCsvBytes) {
+				alert('Choose a CSV file of 1 MB or less.');
+				continue;
+			}
+			let rows: string[][];
+			try {
+				rows = parseQuotes(await file.text());
+			} catch {
+				alert('Check CSV formatting. Each file can have up to 5,000 quotes, 32 columns and 4,096 characters per cell.');
+				continue;
+			}
 
 			let quoteColumn: number | null = null
 			let authorColumn: number | null = null
 			let hideColumn: number | null = null
 
-			if (result.data.length < 1) {
+			if (rows.length < 1) {
 				return;
 			}
 
-			const headerRow = result.data[0] as any[];
-			const cell = (row: number, col: number): string => (result.data[row] as any[])[col];
+			const headerRow = rows[0]!;
 
 			for (let col = 0; col < headerRow.length; col += 1) {
-				const column = headerRow[col].trim().toLowerCase();
+				const column = headerRow[col]!.trim().toLowerCase();
 
 				if (column === 'quote' || column === 'text' || column === 'content') {
 					quoteColumn = col;
@@ -64,16 +67,16 @@ export const QuoteListManager = () => {
 
 			let importedQuotes: Quote[] = [];
 			let disabledQuoteIds: string[] = [];
-			for (let row = 1; row < result.data.length; row += 1) {
+			for (let row = 1; row < rows.length; row += 1) {
 				const id: string = generateId();
 
-				const text = ((result.data[row] as string[])[quoteColumn] ?? '').trim();
+				const text = (rows[row]![quoteColumn] ?? '').trim();
 				if (text === '') continue;
 
-				const author = ((result.data[row] as string[])[authorColumn] ?? '').trim();
+				const author = (rows[row]![authorColumn] ?? '').trim();
 
 				if (hideColumn != null) {
-					const hide = ((result.data[row] as string[])[hideColumn] ?? '').trim();
+					const hide = (rows[row]![hideColumn] ?? '').trim();
 					if (hide === 'true') {
 						disabledQuoteIds.push(id);
 					}

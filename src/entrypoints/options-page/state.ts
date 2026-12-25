@@ -150,7 +150,7 @@ export class OptionsPageState {
 
 		for (const siteId of enabledSites) {
 			const siteState = this.siteState(siteId);
-			if (!siteState.permissionsEnabled) {
+			if (!siteState.permissionsEnabled || !siteState.scriptRegistered) {
 				invalidSites.push(siteId);
 			}
 		}
@@ -162,7 +162,7 @@ export class OptionsPageState {
 		return this.sitesWithInvalidPermissions().length === 0;
 	}
 
-	fixPermissions() {
+	async fixPermissions() {
 		const invalidSites = this.sitesWithInvalidPermissions();
 
 		let origins: string[] = [];
@@ -173,7 +173,10 @@ export class OptionsPageState {
 			origins.push(...originsForSite(site));
 		}
 
-		this.requestPermissions({ origins, permissions: [] });
+		if (await this.requestPermissions({ origins, permissions: [] })) {
+			for (const siteId of invalidSites) await browser.runtime.sendMessage({ type: 'enableSite', siteId });
+			refresh(this.enabledScripts);
+		}
 	}
 
 	settingsLock = createMemo(loadSettingsLock);

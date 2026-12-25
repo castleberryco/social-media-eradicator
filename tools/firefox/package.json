@@ -1,4 +1,15 @@
 {
   "private": true,
-  "dependencies": { "web-ext": "10.10.0" }
+  "dependencies": {
+    "web-ext": "10.10.0"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "minimatch": "11.0.23",
+    "parse5": "8.1.1"
+  },
+  "patchedDependencies": {
+    "domutils@4.1.2": "patches/domutils@4.1.2.patch"
+  }
 }

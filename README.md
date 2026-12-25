@@ -5,6 +5,24 @@ by Jordan West and contributors hides distracting feeds and short videos.
 The original [AGPL-3.0 license](LICENSE) applies. See [custom blocking controls](src/rules/README.md)
 for how site rules and preferences work.
 
+## Privacy and site access
+
+The extension requests access when you enable a site. Its content script can
+read and change the page on that site. It sends the current pathname to the
+extension worker to decide what to hide. There is no browsing-history or cookie
+permission. Browser storage and exported files can still be read by someone
+with access to your profile or files.
+
+Starting in 3.2.2, only built-in quotes appear on websites by default.
+Existing custom lists stay in settings. Enable **Quotes → Show custom quotes
+on websites** only for text you are comfortable sharing with those sites.
+The alarms permission lets the extension clear an expired temporary access
+record. The access deadline still applies while the browser is asleep.
+
+CSV imports accept up to 1 MiB, 5,000 quotes, 32 columns and 4,096 characters
+per cell. Exports prefix formula-like cells with an apostrophe for spreadsheet
+safety. The apostrophe stays in the text on reimport.
+
 ## Build and release on macOS
 
 Run commands in the repository root. The build uses [Bun](https://bun.com/)
@@ -146,3 +164,12 @@ For feature requests, ideas, and new site suggestions, please use the [Ideas dis
 ### Pull requests
 
 In general, pull requests are only accepted for bug fixes or documentation improvements. In terms of features I mostly consider the project "done" and would like to keep it minimal and simple to reduce the maintenance burden. If you have ideas, please post in the [Ideas discussion board](https://github.com/jordwest/news-feed-eradicator/discussions/categories/ideas). You are of course welcome to fork the project if you'd like to make a more complex version.
+
+### Maintaining the Firefox publishing tools
+
+Run `bun audit` in both the project root and `tools/firefox` when updating
+dependencies. The Firefox toolchain has its own lockfile. Its overrides and
+one-line domutils patch keep the older CSS selector adapter used by Mozilla's
+linter working with the updated packages. Recheck whether the patch is still
+needed after upgrading web-ext. Test a clean install and `make preview-firefox`
+before publishing. These tools stay outside the installed extension.

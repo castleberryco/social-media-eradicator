@@ -1,3 +1,4 @@
+import { origins } from './rules/validate';
 import packageJson from '../package.json';
 
 export type BrowserTarget = 'chrome' | 'firefox' | 'safari';
@@ -12,8 +13,8 @@ const common = {
 	"version": packageJson.version,
 	"description": packageJson.description,
 	"manifest_version": 3,
-	"permissions": ["storage", "scripting"],
-	"optional_host_permissions": ["*://*/*"],
+	"permissions": ["storage", "scripting", "alarms"],
+	"optional_host_permissions": origins,
 	"action": {
 		"default_icon": {
 			"16": "assets/icons/logo-contrast-16.png",
@@ -33,12 +34,6 @@ const common = {
 		"64": "assets/icon64.png",
 		"128": "assets/icon128.png"
 	},
-	"web_accessible_resources": [
-		{
-			"resources": ["sitelist.json", "entrypoints/intercept/intercept.js"],
-			"extension_ids": [],
-		}
-	],
 };
 
 export function manifestFor(target: BrowserTarget) {

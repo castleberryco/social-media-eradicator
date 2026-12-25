@@ -3,13 +3,15 @@ import { type RequestQuoteResponse, sendToServiceWorker } from "../messaging/mes
 import type { Theme } from "../storage/schema";
 import type { SiteId } from "../types/sitelist";
 import escapeLogo from "../branding/escape.svg?raw";
-import { loadHideWidgetToolbar, saveHideWidgetToolbar } from "/storage/storage";
+
 
 const quote = createMemo(async () => {
 	return sendToServiceWorker<RequestQuoteResponse>({
 		type: 'requestQuote'
 	});
 })
+
+export const refreshQuote = () => refresh(quote);
 
 const toggleTheme = async (e: { preventDefault: () => void }, siteId: SiteId, theme: Theme) => {
 	e.preventDefault();
@@ -31,10 +33,10 @@ export const QuoteWidget = ({ siteId, theme, widgetStyle }: { siteId: SiteId | n
 		setEnabled(true);
 	}
 
-	loadHideWidgetToolbar().then(hidden => setCollapsedLocal(hidden));
+	sendToServiceWorker<boolean>({ type: 'getToolbar' }).then(hidden => setCollapsedLocal(hidden));
 
 	const setCollapsed = (collapsed: boolean) => {
-			saveHideWidgetToolbar(collapsed);
+			sendToServiceWorker({ type: 'setToolbar', hidden: collapsed });
 			setCollapsedLocal(collapsed);
 	}
 

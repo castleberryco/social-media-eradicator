@@ -1,5 +1,5 @@
-import { createMemo, refresh, Show } from "solid-js"
-import { getBrowser } from "/lib/webextension";
+import { refresh, Show } from "solid-js"
+import { validList, maxBytes } from '/rules/validate';
 import { versionText } from "/lib/util";
 import { saveSiteListOverride } from "/storage/storage";
 import type { SiteList } from "/types/sitelist";
@@ -7,11 +7,7 @@ import { useOptionsPageState } from "../../state";
 import { sendToServiceWorker } from "/messaging/messages";
 
 export const DebugTabContent = () => {
-	const browser = getBrowser();
-
 	const state = useOptionsPageState();
-
-	const storage = createMemo(() => browser.storage.local.get(null));
 
 	let fileInput: HTMLInputElement | undefined;
 
@@ -22,25 +18,25 @@ export const DebugTabContent = () => {
 
 		try {
 			if (!await state.canReduceBlocking()) return;
+			if (file.size > maxBytes) throw Error('File too large');
 			const siteList = JSON.parse(await file.text()) as SiteList;
+			if (!validList(siteList)) throw Error('Unapproved rules');
 			await saveSiteListOverride(siteList);
-		} catch (err) {
-			alert(`Failed to load site list: ${err}`);
+		} catch {
+			alert('Invalid or unsupported site list. Existing rules were kept.');
 		} finally {
 			input.value = '';
 		}
 
 		refresh(state.siteListOverride);
-		refresh(storage);
 
 		state.reloadSiteList();
 	};
 
 	const onSiteListUpdateClick = async () => {
-		await sendToServiceWorker({ type: 'updateSiteList' });
+		if (!await sendToServiceWorker({ type: 'updateSiteList' })) alert('Could not verify the update. Existing rules were kept.');
 
 		refresh(state.siteListCached);
-		refresh(storage);
 
 		state.reloadSiteList()
 	}
@@ -50,7 +46,6 @@ export const DebugTabContent = () => {
 		await saveSiteListOverride(undefined);
 
 		refresh(state.siteListOverride);
-		refresh(storage);
 
 		state.reloadSiteList();
 	};
@@ -96,13 +91,5 @@ export const DebugTabContent = () => {
 				Update sitelist
 			</button>
 		</div>
-
-		<div class="flex cross-center">
-			<h3 class="flex-1 font-bold font-lg">Storage content</h3>
-			<button class="primary" onClick={() => refresh(storage)}>Refresh</button>
-		</div>
-		<pre class="viewport-scroller card outlined">
-			{JSON.stringify(storage(), null, 2)}
-		</pre>
 	</div>
 }

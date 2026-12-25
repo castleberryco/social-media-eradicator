@@ -1,13 +1,12 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { useOptionsPageState } from './state';
 import { challenge } from './challenge';
-import { countdown, DURATION } from '../../lib/access';
-import { loadRegionsForSite, saveAccess } from '../../storage/storage';
+import { countdown } from '../../lib/access';
+import { loadRegionsForSite } from '../../storage/storage';
 import { sendToServiceWorker } from '../../messaging/messages';
 
 async function endAccess() {
-	await saveAccess(null);
-	await sendToServiceWorker({ type: 'notifyOptionsUpdated' });
+	await sendToServiceWorker({ type: 'setAccess', target: null });
 }
 
 export const AccessStatus = () => {
@@ -40,8 +39,7 @@ export const AccessTab = () => {
 		if (!selection() || !target || state.activeAccess()) return;
 		if (!await challenge('Allow ' + target.title + ' for five minutes?', 'Allow for 5 minutes')) return;
 		if (state.activeAccess()) return;
-		await saveAccess({ siteId: target.siteId, regionId: target.regionId, until: Date.now() + DURATION });
-		await sendToServiceWorker({ type: 'notifyOptionsUpdated' });
+		await sendToServiceWorker({ type: 'setAccess', target: { siteId: target.siteId, regionId: target.regionId } });
 		select('');
 	}
 

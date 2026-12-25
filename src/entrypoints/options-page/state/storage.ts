@@ -1,4 +1,4 @@
-import { loadRegionHideStyle, loadWidgetStyle, saveRegionHideStyle, saveWidgetStyle, loadHideQuotes, saveHideQuotes, saveNewQuoteList } from "/storage/storage";
+import { loadCustomQuotes, saveCustomQuotes, loadRegionHideStyle, loadWidgetStyle, saveRegionHideStyle, saveWidgetStyle, loadHideQuotes, saveHideQuotes, saveNewQuoteList } from "/storage/storage";
 import type { StorageLocalV2, QuoteListId } from "/storage/schema";
 import { sendToServiceWorker } from "/messaging/messages";
 import { createMemo, refresh } from "solid-js";
@@ -7,6 +7,13 @@ export class StorageState {
 	widgetStyle = createMemo(loadWidgetStyle);
 	regionHideStyle = createMemo(loadRegionHideStyle);
 	hideQuotes = createMemo(loadHideQuotes);
+	showCustomQuotes = createMemo(loadCustomQuotes);
+
+	async setCustomQuotes(show: boolean) {
+		await saveCustomQuotes(show);
+		refresh(this.showCustomQuotes);
+		await sendToServiceWorker({ type: 'notifyOptionsUpdated' });
+	}
 
 	async setWidgetStyle(style: StorageLocalV2['widgetStyle']) {
 		await saveWidgetStyle(style)

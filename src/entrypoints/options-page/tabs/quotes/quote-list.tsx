@@ -4,7 +4,7 @@ import { BuiltinQuotes, type Quote } from "/quote";
 import { sendToServiceWorker } from "/messaging/messages";
 import { useOptionsPageState } from "/entrypoints/options-page/state";
 import { generateId } from "/lib/generate-id";
-import Papa from 'papaparse';
+import { exportQuotes } from '/lib/quote-csv';
 import { autoFocus, downloadFile, expect, quotesByAuthor } from "/lib/util";
 import { BUILTIN_QUOTE_LIST_ID, type QuoteListId } from "/storage/schema";
 import { snapshot } from "solid-js";
@@ -16,7 +16,7 @@ const doExport = async (quoteListId: QuoteListId) => {
 
 	const quotes = quoteList.quotes === 'builtin' ? BuiltinQuotes : quoteList.quotes;
 
-	const file = Papa.unparse([
+	const file = exportQuotes([
 		['quote', 'author', 'hide'],
 		...quotes.map(quote => {
 			const hide = quoteList.disabledQuoteIds.includes(quote.id);

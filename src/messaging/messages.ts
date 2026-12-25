@@ -61,6 +61,9 @@ export type ToServiceWorkerMessage =
 	| SetQuoteEnabled
 	| UpdateSiteList
 	| ReloadSiteList
+	| { type: 'getToolbar' }
+	| { type: 'setToolbar'; hidden: boolean }
+	| { type: 'setAccess'; target: Pick<import('../lib/access').Access, 'siteId' | 'regionId'> | null }
 	| GetKey;
 
 // Request site details from service worker.

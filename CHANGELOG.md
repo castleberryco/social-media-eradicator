@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## 3.2.2 — Privacy hardening
+
+- Limit optional access to reviewed HTTPS sites and validate site rules and extension messages.
+- Keep custom quotes in settings unless explicitly enabled for websites.
+- Remove full storage dumps and clear expired temporary access records.
+- Bound CSV imports, escape spreadsheet formulas on export and update dependencies.
+
 ## 3.2.1 — Social Media Eradicator
 
 - Enable automatic updates for the unlisted Firefox extension through GitHub Releases.

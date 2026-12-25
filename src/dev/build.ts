@@ -1,3 +1,4 @@
+import { download, validList } from '../rules/validate';
 import { manifestFor, type BrowserTarget } from '../manifest';
 import { resolve } from 'node:path';
 import { watch } from "fs/promises";
@@ -15,6 +16,7 @@ async function buildAll() {
 }
 
 export async function buildExtension(outDir: string, list: SiteList, target: BrowserTarget) {
+	if (!validList(list)) throw Error('Unapproved site rules');
 	console.log('Bundling site rules', list.commit, list.buildTimestamp);
 	const manifest = manifestFor(target);
 	await Bun.write(resolve(outDir, 'sitelist.json'), JSON.stringify(list, null, 2));
@@ -98,12 +100,8 @@ if (import.meta.main) {
 }
 
 export async function fetchSiteList(): Promise<SiteList> {
-	const response = await fetch(packageJson.nfeConfig.sitelistUrl);
-	if (!response.ok) throw new Error(`Site list download failed (HTTP ${response.status})`);
-	const list: SiteList = await response.json();
-	if (list.schemaVersion !== 1 || !list.commit || !list.buildTimestamp || !Array.isArray(list.sites) || !list.sites.length) {
-		throw new Error('Unexpected site list format');
-	}
+	const list = await download(packageJson.nfeConfig.sitelistUrl);
+	if (!validList(list)) throw Error('Unapproved site rules');
 	return list;
 }
 

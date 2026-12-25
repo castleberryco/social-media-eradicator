@@ -1,7 +1,7 @@
 // Injected into the relevant site
 import { getBrowser } from '../../lib/webextension';
 import { type FromServiceWorkerMessage, type DesiredRegionState, sendToServiceWorker } from '../../messaging/messages';
-import { QuoteWidget } from '../../shared/quote-widget';
+import { QuoteWidget, refreshQuote } from '../../shared/quote-widget';
 import type { Region, RegionId, Site, SiteId } from '../../types/sitelist';
 import { render } from '@solidjs/web';
 import nfeStyles from './nfe-container.css?raw';
@@ -190,7 +190,7 @@ function tryInject() {
 					throw new Error(`Invalid value for insertAt: ${injectConfig.mode}`)
 			}
 
-			const shadow = nfeElement.attachShadow({ mode: "open" });
+			const shadow = nfeElement.attachShadow({ mode: "closed" });
 			region.shadow = shadow;
 
 			region.injectedThemeStyleElement = document.createElement('style');
@@ -382,6 +382,7 @@ browser.runtime.onMessage.addListener(async (msg: FromServiceWorkerMessage) => {
 	}
 
 	if (msg.type === 'nfe#optionsUpdated') {
+		refreshQuote();
 		refreshSiteDetails();
 	}
 })

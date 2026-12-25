@@ -3,7 +3,7 @@ import type { Site, SiteList } from "../types/sitelist";
 import packageJson from '../../package.json';
 
 export function originsForSite(site: Site) {
-	return site.hosts.map(host => [`http://${host}/*`, `https://${host}/*`]).flat();
+	return site.hosts.map(host => `https://${host}/*`);
 }
 
 export const versionText = (siteList: SiteList | undefined) => {

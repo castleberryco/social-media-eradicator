@@ -20,10 +20,11 @@ const Site = ({ site }: { site: Site }) => {
 			return;
 		}
 
-		await browser.runtime.sendMessage({
+		const success = await browser.runtime.sendMessage({
 			type: 'enableSite',
 			siteId: site.id
 		});
+		if (!success) throw Error('Site update failed');
 
 		await refresh(state.enabledSites);
 		await refresh(state.enabledScripts);
@@ -33,10 +34,11 @@ const Site = ({ site }: { site: Site }) => {
 	const disableSite = async (site: Site) => {
 		const origins = originsForSite(site);
 
-		await browser.runtime.sendMessage({
+		const success = await browser.runtime.sendMessage({
 			type: 'disableSite',
 			siteId: site.id
 		});
+		if (!success) throw Error('Site update failed');
 
 		await Promise.allSettled([
 			state.removePermissions({ origins, permissions: [] }),
